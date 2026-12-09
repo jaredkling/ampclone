@@ -145,9 +145,9 @@ async function main(): Promise<void> {
       root: paths.webDist,
       wildcard: true,
       maxAge: '1h',
-      setHeaders(res, filePath) {
+      setHeaders(reply, filePath) {
         if (filePath.endsWith('index.html') || filePath.endsWith('sw.js')) {
-          res.setHeader('Cache-Control', 'no-cache');
+          reply.header('Cache-Control', 'no-cache');
         }
       },
     });
