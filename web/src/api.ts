@@ -21,7 +21,7 @@ import type {
   Stats,
   Thread,
   ActiveRun,
-} from '@amp/shared';
+} from '@klamp/shared';
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(path, {

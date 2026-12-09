@@ -1,5 +1,5 @@
 {
-  "name": "@amp/server",
+  "name": "@klamp/server",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@amp/shared": "workspace:*",
+    "@klamp/shared": "workspace:*",
     "@fastify/static": "^8.2.0",
     "@fastify/websocket": "^11.0.2",
     "dotenv": "^16.5.0",

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Search } from 'lucide-react';
-import type { ModelInfo } from '@amp/shared';
+import type { ModelInfo } from '@klamp/shared';
 import { cn } from '../lib';
 
 function pricePerM(model: ModelInfo): string {

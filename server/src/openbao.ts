@@ -1,5 +1,5 @@
 import fsp from 'node:fs/promises';
-import type { Secret, SecretInput, SecretPatch } from '@amp/shared';
+import type { Secret, SecretInput, SecretPatch } from '@klamp/shared';
 import { secretLog } from './log.js';
 import type { GuestCredential, GuestSecret, SecretStore, StoreHealth } from './secret-store.js';
 import { errorMessage } from './util.js';
@@ -466,7 +466,7 @@ export class OpenBaoStore implements SecretStore {
       `/auth/token/create/${encodeURIComponent(this.guestRole)}`,
       {
         meta: { thread_id: threadId },
-        display_name: `ampclone-${threadId}`,
+        display_name: `klamp-${threadId}`,
       },
     );
     const auth = body.auth as Json | undefined;

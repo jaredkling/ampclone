@@ -6,7 +6,7 @@ import type {
   SecretAuditOutcome,
   SecretInput,
   SecretPatch,
-} from '@amp/shared';
+} from '@klamp/shared';
 import { listSecretAudit } from '../db.js';
 import { broadcast } from '../events.js';
 import { secretLog } from '../log.js';
@@ -29,7 +29,7 @@ function parseName(raw: unknown): string {
   if (!isValidSecretName(name) || isInternalSecretName(name)) {
     throw httpError(
       400,
-      'Secret names must start with a letter or underscore and contain only letters, digits, and underscores (max 128 chars); the _amp_ prefix is reserved.',
+      'Secret names must start with a letter or underscore and contain only letters, digits, and underscores (max 128 chars); the _klamp_ prefix is reserved.',
     );
   }
   return name;

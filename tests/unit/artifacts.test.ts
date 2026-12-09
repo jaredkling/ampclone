@@ -5,7 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 
 test('publishing the same artifact name creates versions and preserves files', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'amp-artifacts-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'klamp-artifacts-'));
   process.env.DATA_DIR = dir;
   process.env.LOG_LEVEL = 'silent';
 

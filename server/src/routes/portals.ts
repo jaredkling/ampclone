@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import type { Portal } from '@amp/shared';
+import type { Portal } from '@klamp/shared';
 import { config } from '../config.js';
 import {
   addPortal,

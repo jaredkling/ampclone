@@ -2,7 +2,7 @@ import http from 'node:http';
 import net from 'node:net';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { FastifyInstance } from 'fastify';
-import type { Portal, Thread } from '@amp/shared';
+import type { Portal, Thread } from '@klamp/shared';
 import { config } from './config.js';
 import { getPortalByHost, getThread } from './db.js';
 import { vm } from './vm/manager.js';

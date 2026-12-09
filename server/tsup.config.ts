@@ -7,7 +7,7 @@ export default defineConfig({
   platform: 'node',
   sourcemap: true,
   clean: true,
-  noExternal: ['@amp/shared'],
+  noExternal: ['@klamp/shared'],
   async onSuccess() {
     // esbuild strips the `node:` prefix from builtin imports. `sqlite` is not
     // a package, so restore the specifier in the emitted bundle.

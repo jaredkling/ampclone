@@ -11,7 +11,7 @@ import {
   RefreshCw,
   TriangleAlert,
 } from 'lucide-react';
-import type { GitHubDeviceStart, SettingsPatch } from '@amp/shared';
+import type { GitHubDeviceStart, SettingsPatch } from '@klamp/shared';
 import { api } from '../api';
 import { cn } from '../lib';
 import { Modal } from './Modal';
@@ -110,7 +110,7 @@ function DeviceFlowModal({
   return (
     <Modal
       title="Connect GitHub"
-      subtitle="Authorize Ampclone with a one-time device code. No client secret is used."
+      subtitle="Authorize Klamp with a one-time device code. No client secret is used."
       onClose={onClose}
       footer={
         <button className="btn ghost" onClick={onClose}>
@@ -235,7 +235,7 @@ export function GitHubCard() {
         <div>
           <h2>GitHub</h2>
           <p>
-            Connect GitHub for HTTPS clone and push. Ampclone stores a refreshable OAuth
+            Connect GitHub for HTTPS clone and push. Klamp stores a refreshable OAuth
             token in the secret backend; the existing git credential helper uses it.
           </p>
         </div>
@@ -338,7 +338,7 @@ export function GitHubCard() {
       ) : (
         <div className="settings-row">
           <div className="settings-label">
-            <strong>Authorize Ampclone</strong>
+            <strong>Authorize Klamp</strong>
             <span>Uses GitHub device flow; no callback URL or client secret.</span>
           </div>
           <div className="settings-control">

@@ -1,7 +1,7 @@
 import type {
   SecretAuditActor,
   SecretAuditOutcome,
-} from '@amp/shared';
+} from '@klamp/shared';
 import { recordSecretAudit } from './db.js';
 import { secretLog } from './log.js';
 import { currentTrace, newTraceId } from './trace.js';

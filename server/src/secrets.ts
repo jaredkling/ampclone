@@ -297,12 +297,12 @@ export async function startSecretsBroker(opts: {
 }
 
 // ---------------------------------------------------------------------------
-// Guest helper: /usr/local/bin/amp-secret, installed on every boot/resume.
+// Guest helper: /usr/local/bin/klamp-secret, installed on every boot/resume.
 // ---------------------------------------------------------------------------
 
 export function secretClientScript(guestUrl: string): string {
   return String.raw`#!/usr/bin/env python3
-"""amp-secret: fetch this VM's secrets from the host broker at runtime."""
+"""klamp-secret: fetch this VM's secrets from the host broker at runtime."""
 import http.client
 import json
 import os
@@ -311,15 +311,15 @@ import shlex
 import sys
 import urllib.parse
 
-DEFAULT_URL = __AMP_SECRETS_URL__
-ENV_FILE = os.environ.get("AMP_SECRETS_ENV_FILE", "/etc/amp/secrets.env")
-TOKEN_FILE = os.environ.get("AMP_SECRETS_TOKEN_FILE", "/etc/amp/secrets-token")
+DEFAULT_URL = __KLAMP_SECRETS_URL__
+ENV_FILE = os.environ.get("KLAMP_SECRETS_ENV_FILE", "/etc/klamp/secrets.env")
+TOKEN_FILE = os.environ.get("KLAMP_SECRETS_TOKEN_FILE", "/etc/klamp/secrets-token")
 
 
 def _settings():
-    url = os.environ.get("AMP_SECRETS_URL")
-    token = os.environ.get("AMP_SECRETS_TOKEN")
-    token_file = os.environ.get("AMP_SECRETS_TOKEN_FILE", TOKEN_FILE)
+    url = os.environ.get("KLAMP_SECRETS_URL")
+    token = os.environ.get("KLAMP_SECRETS_TOKEN")
+    token_file = os.environ.get("KLAMP_SECRETS_TOKEN_FILE", TOKEN_FILE)
     if not url or not token:
         try:
             with open(ENV_FILE, "r", encoding="utf-8") as handle:
@@ -328,9 +328,9 @@ def _settings():
                     if not line or line.startswith("#") or "=" not in line:
                         continue
                     key, value = line.split("=", 1)
-                    if key == "AMP_SECRETS_URL" and not url:
+                    if key == "KLAMP_SECRETS_URL" and not url:
                         url = value
-                    elif key == "AMP_SECRETS_TOKEN_FILE" and not token:
+                    elif key == "KLAMP_SECRETS_TOKEN_FILE" and not token:
                         token_file = value
         except OSError:
             pass
@@ -339,7 +339,7 @@ def _settings():
             with open(token_file, "r", encoding="utf-8") as handle:
                 token = handle.read().strip()
         except OSError:
-            sys.exit("amp-secret: no broker token found (is this an Ampclone VM?)")
+            sys.exit("klamp-secret: no broker token found (is this a Klamp VM?)")
     if not url:
         url = DEFAULT_URL
     return url, token
@@ -364,7 +364,7 @@ def _request(path):
             message = json.loads(body.decode("utf-8")).get("error")
         except Exception:
             message = body.decode("utf-8", "replace")[:200]
-        sys.exit("amp-secret: " + (message or ("HTTP %s" % response.status)))
+        sys.exit("klamp-secret: " + (message or ("HTTP %s" % response.status)))
     return json.loads(body.decode("utf-8"))
 
 
@@ -393,11 +393,11 @@ def _cmd_list(args):
 
 def _cmd_get(args):
     if not args:
-        sys.exit("usage: amp-secret get NAME [--raw]")
+        sys.exit("usage: klamp-secret get NAME [--raw]")
     raw = "--raw" in args
     names = [arg for arg in args if arg != "--raw"]
     if len(names) != 1:
-        sys.exit("usage: amp-secret get NAME [--raw]")
+        sys.exit("usage: klamp-secret get NAME [--raw]")
     value = _get(names[0])
     sys.stdout.write(value if raw else value + "\n")
 
@@ -467,7 +467,7 @@ def _cmd_git_credential(args):
 def main():
     args = sys.argv[1:]
     if not args or args[0] in ("-h", "--help", "help"):
-        print("usage: amp-secret <list|get NAME [--raw]|env|git-credential>")
+        print("usage: klamp-secret <list|get NAME [--raw]|env|git-credential>")
         return
     command = args[0]
     rest = args[1:]
@@ -480,12 +480,12 @@ def main():
     elif command in ("git-credential", "credential"):
         _cmd_git_credential(rest)
     else:
-        sys.exit("amp-secret: unknown command " + command)
+        sys.exit("klamp-secret: unknown command " + command)
 
 
 if __name__ == "__main__":
     main()
-`.replace('__AMP_SECRETS_URL__', JSON.stringify(guestUrl));
+`.replace('__KLAMP_SECRETS_URL__', JSON.stringify(guestUrl));
 }
 
 export interface SecretHelperInstallResult {
@@ -506,13 +506,13 @@ export async function installSecretHelper(
   const guestUrl = `http://${config.secrets.guestHost}:${config.secrets.guestPort}`;
   const script = secretClientScript(guestUrl);
   const envFile = [
-    `AMP_SECRETS_URL=${guestUrl}`,
-    'AMP_SECRETS_TOKEN_FILE=/etc/amp/secrets-token',
+    `KLAMP_SECRETS_URL=${guestUrl}`,
+    'KLAMP_SECRETS_TOKEN_FILE=/etc/klamp/secrets-token',
     '',
   ].join('\n');
   const descriptor = crypto
     .createHash('sha256')
-    .update('amp-secret-helper-v2')
+    .update('klamp-secret-helper-v3')
     .update(script)
     .update(token)
     .update(envFile)
@@ -528,26 +528,27 @@ export async function installSecretHelper(
         if (store.kind === 'local') {
           const current = await execRemote(
             sshPort,
-            'cat /etc/amp/helper-version 2>/dev/null || true',
+            'cat /etc/klamp/helper-version 2>/dev/null || true',
             { cwd: '/home/agent', timeoutSeconds: 15, maxOutput: 2000 },
           );
           if (current.stdout.trim() === descriptor) return;
         }
 
         const suffix = crypto.randomBytes(6).toString('hex');
-        const tmpScript = `/tmp/.amp-secret-${suffix}`;
-        const tmpToken = `/tmp/.amp-secrets-token-${suffix}`;
-        const tmpEnv = `/tmp/.amp-secrets-env-${suffix}`;
+        const tmpScript = `/tmp/.klamp-secret-${suffix}`;
+        const tmpToken = `/tmp/.klamp-secrets-token-${suffix}`;
+        const tmpEnv = `/tmp/.klamp-secrets-env-${suffix}`;
         await writeFile(sshPort, tmpScript, script);
         await writeFile(sshPort, tmpToken, `${token}\n`);
         await writeFile(sshPort, tmpEnv, envFile);
 
         const command = [
-          `sudo install -D -m 0755 ${shellQuote(tmpScript)} /usr/local/bin/amp-secret`,
-          `sudo install -D -m 0640 -o root -g ${shellQuote(config.vm.sshUser)} ${shellQuote(tmpToken)} /etc/amp/secrets-token`,
-          `sudo install -D -m 0644 ${shellQuote(tmpEnv)} /etc/amp/secrets.env`,
-          `(git config --global --replace-all credential.helper '!amp-secret git-credential' || true)`,
-          `printf '%s\\n' ${shellQuote(descriptor)} | sudo tee /etc/amp/helper-version >/dev/null`,
+          `sudo install -D -m 0755 ${shellQuote(tmpScript)} /usr/local/bin/klamp-secret`,
+          `sudo ln -sfn /usr/local/bin/klamp-secret /usr/local/bin/amp-secret`,
+          `sudo install -D -m 0640 -o root -g ${shellQuote(config.vm.sshUser)} ${shellQuote(tmpToken)} /etc/klamp/secrets-token`,
+          `sudo install -D -m 0644 ${shellQuote(tmpEnv)} /etc/klamp/secrets.env`,
+          `(git config --global --replace-all credential.helper '!klamp-secret git-credential' || true)`,
+          `printf '%s\\n' ${shellQuote(descriptor)} | sudo tee /etc/klamp/helper-version >/dev/null`,
           `rm -f ${shellQuote(tmpScript)} ${shellQuote(tmpToken)} ${shellQuote(tmpEnv)}`,
         ].join(' && ');
         const result = await execRemote(sshPort, command, {

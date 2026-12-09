@@ -146,7 +146,7 @@ async function startCanary() {
 
 async function startMockOpenRouter() {
   const port = await freePort();
-  const logFile = path.join(os.tmpdir(), `ampclone-mock-${process.pid}-${port}.log`);
+  const logFile = path.join(os.tmpdir(), `klamp-mock-${process.pid}-${port}.log`);
   const out = fsSync.openSync(logFile, 'a');
   const child = spawn(process.execPath, [path.join(root, 'tools/mock-openrouter.mjs'), String(port)], {
     cwd: root,
@@ -186,7 +186,7 @@ async function startMockOpenRouter() {
 
 export async function makeEnvironment({ buildBase = false } = {}) {
   const dataRoot =
-    process.env.KVM_TEST_DATA_ROOT ?? path.join(os.tmpdir(), 'ampclone-kvm-tests');
+    process.env.KVM_TEST_DATA_ROOT ?? path.join(os.tmpdir(), 'klamp-kvm-tests');
   await fs.mkdir(dataRoot, { recursive: true });
   const dataDir = await fs.mkdtemp(path.join(dataRoot, 'run-'));
   const appPort = await freePort();
@@ -271,9 +271,9 @@ export async function makeEnvironment({ buildBase = false } = {}) {
       ? {
           OPENBAO_ADDR: process.env.OPENBAO_ADDR ?? 'http://127.0.0.1:8200',
           OPENBAO_TOKEN_FILE: openBaoTokenFile,
-          OPENBAO_KV_MOUNT: process.env.OPENBAO_KV_MOUNT ?? 'ampclone',
-          OPENBAO_GUEST_POLICY: process.env.OPENBAO_GUEST_POLICY ?? 'ampclone-guest',
-          OPENBAO_GUEST_ROLE: process.env.OPENBAO_GUEST_ROLE ?? 'ampclone-guest',
+          OPENBAO_KV_MOUNT: process.env.OPENBAO_KV_MOUNT ?? 'klamp',
+          OPENBAO_GUEST_POLICY: process.env.OPENBAO_GUEST_POLICY ?? 'klamp-guest',
+          OPENBAO_GUEST_ROLE: process.env.OPENBAO_GUEST_ROLE ?? 'klamp-guest',
           OPENBAO_APP_TOKEN_RENEW_SECONDS: '0',
         }
       : {}),

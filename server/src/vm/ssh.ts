@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import ssh2 from 'ssh2';
 import type { ClientChannel, SFTPWrapper } from 'ssh2';
-import type { FileEntry } from '@amp/shared';
+import type { FileEntry } from '@klamp/shared';
 import { config, paths } from '../config.js';
 import { shellQuote, truncate } from '../util.js';
 

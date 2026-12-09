@@ -108,7 +108,7 @@ export interface GuestProxyHandle {
  * connection, so use a tiny stdio<->TCP bridge script instead.
  */
 export async function createGuestfwdBridge(port: number): Promise<string> {
-  const dir = path.join(os.tmpdir(), `ampclone-guestfwd-${process.getuid?.() ?? 0}`);
+  const dir = path.join(os.tmpdir(), `klamp-guestfwd-${process.getuid?.() ?? 0}`);
   await fs.mkdir(dir, { recursive: true, mode: 0o700 });
   const file = path.join(dir, `bridge-${port}.sh`);
   const code =
@@ -245,7 +245,7 @@ export async function startGuestProxy(
       target = new URL(rawUrl);
     } catch {
       res.writeHead(400, { 'content-type': 'text/plain' });
-      res.end('Ampclone guest proxy expects an absolute HTTP URL (configure HTTP_PROXY).\n');
+      res.end('Klamp guest proxy expects an absolute HTTP URL (configure HTTP_PROXY).\n');
       return;
     }
     if (target.protocol !== 'http:') {
@@ -322,7 +322,7 @@ export async function startGuestProxy(
       upstream.once('error', (err) => fail(err.message));
       upstream.once('connect', () => {
         clientSocket.write(
-          'HTTP/1.1 200 Connection Established\r\nProxy-Agent: ampclone-guest-proxy\r\n\r\n',
+          'HTTP/1.1 200 Connection Established\r\nProxy-Agent: klamp-guest-proxy\r\n\r\n',
         );
         if (head.length > 0) upstream.write(head);
         upstream.pipe(clientSocket);

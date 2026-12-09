@@ -1,4 +1,4 @@
-import type { Secret, SecretInput, SecretPatch } from '@amp/shared';
+import type { Secret, SecretInput, SecretPatch } from '@klamp/shared';
 
 export interface GuestCredential {
   token: string;
@@ -17,7 +17,7 @@ export interface StoreHealth {
 }
 
 /**
- * The secret store is the boundary between Ampclone and the selected secret
+ * The secret store is the boundary between Klamp and the selected secret
  * backend. Local mode keeps values in SQLite with AES-GCM; OpenBao mode stores
  * values in KV v2 and uses OpenBao tokens for guest access.
  */

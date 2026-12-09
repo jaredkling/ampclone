@@ -20,11 +20,20 @@ import type {
   ThreadUsage,
   UsageTotals,
   VmState,
-} from '@amp/shared';
+} from '@klamp/shared';
 import { config, paths } from './config.js';
 import { newId, now } from './util.js';
 
 fs.mkdirSync(path.dirname(paths.db), { recursive: true });
+
+// Adopt the pre-rebrand database on first start so existing threads survive.
+const legacyDb = path.join(config.dataDir, 'ampclone.db');
+if (!fs.existsSync(paths.db) && fs.existsSync(legacyDb)) {
+  for (const suffix of ['', '-wal', '-shm']) {
+    const from = `${legacyDb}${suffix}`;
+    if (fs.existsSync(from)) fs.renameSync(from, `${paths.db}${suffix}`);
+  }
+}
 
 export const db = new DatabaseSync(paths.db);
 

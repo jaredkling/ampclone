@@ -18,7 +18,7 @@ import {
   TriangleAlert,
   Zap,
 } from 'lucide-react';
-import type { ActiveRun, ServerEvent, Thread } from '@amp/shared';
+import type { ActiveRun, ServerEvent, Thread } from '@klamp/shared';
 import { api } from '../api';
 import { ArtifactsView } from '../components/Artifacts';
 import { Composer } from '../components/Composer';
@@ -177,9 +177,9 @@ export function ThreadPage() {
 
   useEffect(() => {
     const title = threadQuery.data?.thread.title;
-    document.title = title ? `${title} · Ampclone` : 'Ampclone';
+    document.title = title ? `${title} · Klamp` : 'Klamp';
     return () => {
-      document.title = 'Ampclone';
+      document.title = 'Klamp';
     };
   }, [threadQuery.data?.thread.title]);
 

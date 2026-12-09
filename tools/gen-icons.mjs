@@ -1,5 +1,9 @@
 // Generates the PWA icons without native image libraries.
 // Usage: node tools/gen-icons.mjs
+//
+// The mark matches web/public/icon.svg: a lowercase k on the safety-orange
+// palette. PNGs are full-bleed (square background) so they also work as
+// maskable icons; the SVG keeps the rounded-square silhouette for favicons.
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -47,93 +51,77 @@ function png(width, height, rgba) {
   ]);
 }
 
-function insideRoundedRect(x, y, size, radius, inset) {
-  const min = inset;
-  const max = size - inset;
-  if (x < min || y < min || x >= max || y >= max) return false;
-  const cx = Math.min(Math.max(x, min + radius), max - radius);
-  const cy = Math.min(Math.max(y, min + radius), max - radius);
-  const dx = x - cx;
-  const dy = y - cy;
-  return dx * dx + dy * dy <= radius * radius;
+/** Point-to-segment capsule test; used for the rounded k strokes. */
+function inCapsule(x, y, x1, y1, x2, y2, radius) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const lengthSq = dx * dx + dy * dy;
+  let t = lengthSq === 0 ? 0 : ((x - x1) * dx + (y - y1) * dy) / lengthSq;
+  t = Math.max(0, Math.min(1, t));
+  const px = x1 + t * dx;
+  const py = y1 + t * dy;
+  const ox = x - px;
+  const oy = y - py;
+  return ox * ox + oy * oy <= radius * radius;
 }
 
-function render(size, padRatio) {
+function render(size) {
   const ss = 4;
   const S = size * ss;
-  const big = Buffer.alloc(S * S * 4);
-  const bg = [11, 12, 14, 255];
-  const fg = [255, 122, 69, 255];
-  const inset = S * padRatio;
-  const radius = S * 0.215;
-  const cx = S * 0.43;
-  const cy = S * 0.5;
-  const outer = S * 0.2;
-  const inner = S * 0.11;
-  const stemX0 = S * 0.625;
-  const stemX1 = S * 0.723;
-  const stemY0 = S * 0.295;
-  const stemY1 = S * 0.705;
+  const scale = S / 512;
+  const bg = [11, 12, 14];
+  const fg = [255, 122, 69];
 
+  // Geometry mirrors web/public/icon.svg (512x512 viewBox).
+  const stem = [187, 143, 187, 369, 31];
+  const upper = [212, 268, 340, 150, 30];
+  const lower = [212, 268, 340, 382, 30];
+  const strokes = [stem, upper, lower].map(([x1, y1, x2, y2, r]) => [
+    x1 * scale,
+    y1 * scale,
+    x2 * scale,
+    y2 * scale,
+    r * scale,
+  ]);
+
+  const big = Buffer.alloc(S * S * 3);
   for (let y = 0; y < S; y++) {
     for (let x = 0; x < S; x++) {
-      const idx = (y * S + x) * 4;
-      if (!insideRoundedRect(x, y, S, radius, inset)) {
-        big[idx + 3] = 0;
-        continue;
-      }
-      big[idx] = bg[0];
-      big[idx + 1] = bg[1];
-      big[idx + 2] = bg[2];
-      big[idx + 3] = 255;
-      const dx = x - cx;
-      const dy = y - cy;
-      const dist = Math.sqrt(dx * dx + dy * dy);
-      const ring = dist <= outer && dist >= inner;
-      const stem = x >= stemX0 && x <= stemX1 && y >= stemY0 && y <= stemY1;
-      if (ring || stem) {
-        big[idx] = fg[0];
-        big[idx + 1] = fg[1];
-        big[idx + 2] = fg[2];
-      }
+      const idx = (y * S + x) * 3;
+      const mark = strokes.some(([x1, y1, x2, y2, r]) => inCapsule(x, y, x1, y1, x2, y2, r));
+      const color = mark ? fg : bg;
+      big[idx] = color[0];
+      big[idx + 1] = color[1];
+      big[idx + 2] = color[2];
     }
   }
 
   const out = Buffer.alloc(size * size * 4);
+  const count = ss * ss;
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       let r = 0;
       let g = 0;
       let b = 0;
-      let a = 0;
       for (let sy = 0; sy < ss; sy++) {
         for (let sx = 0; sx < ss; sx++) {
-          const idx = ((y * ss + sy) * S + (x * ss + sx)) * 4;
-          const alpha = big[idx + 3] / 255;
-          r += big[idx] * alpha;
-          g += big[idx + 1] * alpha;
-          b += big[idx + 2] * alpha;
-          a += big[idx + 3];
+          const idx = ((y * ss + sy) * S + (x * ss + sx)) * 3;
+          r += big[idx];
+          g += big[idx + 1];
+          b += big[idx + 2];
         }
       }
-      const count = ss * ss;
-      const alpha = a / count;
       const idx = (y * size + x) * 4;
-      if (alpha === 0) {
-        out[idx + 3] = 0;
-        continue;
-      }
-      const weight = a / 255;
-      out[idx] = Math.round(r / weight);
-      out[idx + 1] = Math.round(g / weight);
-      out[idx + 2] = Math.round(b / weight);
-      out[idx + 3] = Math.round(alpha);
+      out[idx] = Math.round(r / count);
+      out[idx + 1] = Math.round(g / count);
+      out[idx + 2] = Math.round(b / count);
+      out[idx + 3] = 255;
     }
   }
   return png(size, size, out);
 }
 
 fs.mkdirSync(outDir, { recursive: true });
-fs.writeFileSync(path.join(outDir, 'icon-192.png'), render(192, 0.06));
-fs.writeFileSync(path.join(outDir, 'icon-512.png'), render(512, 0.06));
+fs.writeFileSync(path.join(outDir, 'icon-192.png'), render(192));
+fs.writeFileSync(path.join(outDir, 'icon-512.png'), render(512));
 console.log('Generated PWA icons in', outDir);

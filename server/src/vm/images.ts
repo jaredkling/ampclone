@@ -27,7 +27,7 @@ export async function ensureSshKey(): Promise<string> {
   const keyPath = paths.sshKey;
   if (!(await fileExists(keyPath))) {
     await ensureDir(path.dirname(keyPath));
-    await execFileAsync('ssh-keygen', ['-t', 'ed25519', '-N', '', '-C', 'ampclone', '-f', keyPath]);
+    await execFileAsync('ssh-keygen', ['-t', 'ed25519', '-N', '', '-C', 'klamp', '-f', keyPath]);
     await fsp.chmod(keyPath, 0o600);
   }
   return fsp.readFile(paths.sshPubKey, 'utf8');
@@ -182,7 +182,7 @@ packages:
 `;
   const proxyBlock = opts.proxyUrl
     ? `write_files:
-  - path: /etc/profile.d/amp-proxy.sh
+  - path: /etc/profile.d/klamp-proxy.sh
     permissions: '0644'
     content: |
       export http_proxy="${opts.proxyUrl}"
@@ -203,7 +203,7 @@ packages:
       no_proxy=localhost,127.0.0.1,::1,.local
       NO_PROXY=localhost,127.0.0.1,::1,.local
       NODE_USE_ENV_PROXY=1
-  - path: /etc/apt/apt.conf.d/95amp-proxy
+  - path: /etc/apt/apt.conf.d/95klamp-proxy
     permissions: '0644'
     content: |
       Acquire::http::Proxy "${opts.proxyUrl}";
@@ -252,7 +252,7 @@ ${
 `
     : ''
 }${opts.extraUserData ?? ''}`;
-  const metaData = `instance-id: amp-${hostname}
+  const metaData = `instance-id: klamp-${hostname}
 local-hostname: ${hostname}
 `;
   const tmpDir = path.join(dir, 'seed');
@@ -331,7 +331,7 @@ export function baseArgs(opts: {
 }): string[] {
   const args = [
     '-name',
-    `ampclone-${opts.name}`,
+    `klamp-${opts.name}`,
     '-machine',
     'q35,accel=kvm',
     '-cpu',

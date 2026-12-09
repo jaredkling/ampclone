@@ -3,7 +3,7 @@ import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { Loader2, RefreshCw } from 'lucide-react';
 import '@xterm/xterm/css/xterm.css';
-import type { Thread } from '@amp/shared';
+import type { Thread } from '@klamp/shared';
 
 type TermStatus = 'connecting' | 'connected' | 'closed' | 'error';
 

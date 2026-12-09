@@ -97,7 +97,7 @@ async function startFakeGitHub(): Promise<{ url: string; close: () => Promise<vo
 }
 
 test('GitHub device flow stores, refreshes, and removes OAuth tokens', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'amp-github-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'klamp-github-'));
   const fake = await startFakeGitHub();
   process.env.DATA_DIR = dir;
   process.env.SECRETS_BACKEND = 'local';
@@ -138,7 +138,7 @@ test('GitHub device flow stores, refreshes, and removes OAuth tokens', async () 
     const accessSecret = await store.getByName('github_token');
     assert.ok(accessSecret);
     assert.equal(await store.reveal(accessSecret.id), 'gho_test');
-    const refreshSecret = await store.getByName('_amp_github_refresh_token');
+    const refreshSecret = await store.getByName('_klamp_github_refresh_token');
     assert.ok(refreshSecret);
 
     const status = await github.getGitHubStatus();
@@ -150,11 +150,11 @@ test('GitHub device flow stores, refreshes, and removes OAuth tokens', async () 
     const refreshed = await store.getByName('github_token');
     assert.ok(refreshed);
     assert.equal(await store.reveal(refreshed.id), 'gho_refreshed');
-    assert.equal((await store.getByName('_amp_github_refresh_token'))?.name, '_amp_github_refresh_token');
+    assert.equal((await store.getByName('_klamp_github_refresh_token'))?.name, '_klamp_github_refresh_token');
 
     await github.disconnectGitHub();
     assert.equal(await store.getByName('github_token'), null);
-    assert.equal(await store.getByName('_amp_github_refresh_token'), null);
+    assert.equal(await store.getByName('_klamp_github_refresh_token'), null);
     assert.equal((await github.getGitHubStatus()).connected, false);
 
     const actions = listSecretAudit({ limit: 20 }).map((event) => event.action);

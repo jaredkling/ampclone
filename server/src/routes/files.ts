@@ -1,6 +1,6 @@
 import path from 'node:path';
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import type { Thread } from '@amp/shared';
+import type { Thread } from '@klamp/shared';
 import { getThread } from '../db.js';
 import { errorMessage, isTextMime, mimeFor } from '../util.js';
 import { vm } from '../vm/manager.js';

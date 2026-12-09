@@ -1,4 +1,4 @@
-import type { ChatPayload, ModelInfo, ToolCall } from '@amp/shared';
+import type { ChatPayload, ModelInfo, ToolCall } from '@klamp/shared';
 import { config } from './config.js';
 import { now, errorMessage } from './util.js';
 
@@ -14,7 +14,7 @@ function parsePrice(value: unknown): number {
 export async function fetchModels(force = false): Promise<ModelInfo[]> {
   if (!force && modelCache && now() - modelCache.at < 30 * 60_000) return modelCache.models;
   const res = await fetch(`${API}/models`, {
-    headers: { 'HTTP-Referer': 'https://github.com/ampclone', 'X-Title': 'Ampclone' },
+    headers: { 'HTTP-Referer': 'https://github.com/klamp', 'X-Title': 'Klamp' },
   });
   if (!res.ok) throw new Error(`OpenRouter models request failed: HTTP ${res.status}`);
   const body = (await res.json()) as {
@@ -110,8 +110,8 @@ export async function chatStream(opts: {
     headers: {
       Authorization: `Bearer ${opts.apiKey}`,
       'Content-Type': 'application/json',
-      'HTTP-Referer': 'https://github.com/ampclone',
-      'X-Title': 'Ampclone',
+      'HTTP-Referer': 'https://github.com/klamp',
+      'X-Title': 'Klamp',
     },
     body: JSON.stringify(body),
     signal: opts.signal,

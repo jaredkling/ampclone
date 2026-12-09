@@ -7,7 +7,7 @@ import test from 'node:test';
 import { QmpClient } from '../../server/src/vm/qmp.ts';
 
 test('QMP client negotiates, runs commands, surfaces errors, and times out', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ampclone-qmp-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'klamp-qmp-'));
   const socketPath = path.join(dir, 'qmp.sock');
   const seen: string[] = [];
   const server = net.createServer((socket) => {
@@ -49,7 +49,7 @@ test('QMP client negotiates, runs commands, surfaces errors, and times out', asy
   try {
     const qmp = await QmpClient.connect(socketPath);
     await qmp.negotiate();
-    assert.equal(await qmp.hmp('savevm ampstate'), 'saved');
+    assert.equal(await qmp.hmp('savevm klampstate'), 'saved');
     await qmp.execute('quit', {}, 1000);
     await assert.rejects(() => qmp.execute('fail'), /no such device/);
     await assert.rejects(() => qmp.execute('never', {}, 100), /timed out/);
@@ -62,7 +62,7 @@ test('QMP client negotiates, runs commands, surfaces errors, and times out', asy
 });
 
 test('QMP pending commands reject when the socket closes', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ampclone-qmp-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'klamp-qmp-'));
   const socketPath = path.join(dir, 'qmp.sock');
   const server = net.createServer((socket) => {
     socket.write(`${JSON.stringify({ QMP: { version: { qemu: { major: 9, minor: 1, micro: 0 } }, capabilities: [] } })}\n`);

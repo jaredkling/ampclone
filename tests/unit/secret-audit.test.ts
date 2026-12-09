@@ -5,7 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 
 test('secret audit records trace metadata, outcomes, and retention', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'amp-secret-audit-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'klamp-secret-audit-'));
   process.env.DATA_DIR = dir;
   process.env.LOG_LEVEL = 'silent';
 

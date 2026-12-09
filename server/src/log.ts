@@ -14,7 +14,7 @@ const level = process.env.LOG_LEVEL ?? 'info';
 export const log = pino({
   level,
   base: {
-    service: 'ampclone',
+    service: 'klamp',
     pid: process.pid,
     hostname: os.hostname(),
   },

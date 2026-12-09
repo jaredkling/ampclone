@@ -49,7 +49,7 @@ manual/UI tests; they are not part of the KVM suite's critical path.
    `q35,accel=kvm`, `-cpu host`, 2 vCPU/2GB, a 20GB expanded root filesystem, Node 24,
    Chromium, and the prepared base. Verify the overlay's backing file.
 2. **Secrets** — add a secret through the API, assert the value is absent from list
-   responses and the SQLite file, fetch it live with `amp-secret get`, update it and fetch
+   responses and the SQLite file, fetch it live with `klamp-secret get`, update it and fetch
    again without rebooting, exercise the git credential helper, confirm unauthenticated
    broker requests are rejected, and verify structured audit events for UI and broker access
    without value leakage. Set `KVM_TEST_OPENBAO=1` to run this against real OpenBao so the
@@ -69,7 +69,7 @@ manual/UI tests; they are not part of the KVM suite's critical path.
 8. **Suspend/resume** — save VM state, assert QEMU exited before the API reports
    `suspended`, snapshot exists, RAM-sized overlay growth; wake by hitting a portal (503
    wake page), assert same guest boot ID, background process alive, marker file intact,
-   portal serving, and `-loadvm ampstate` on the new QEMU process.
+   portal serving, and `-loadvm klampstate` on the new QEMU process.
 9. **Crash adoption** — `SIGKILL` the app, assert QEMU survives, restart, assert the same
    QEMU PID is adopted, SSH/portal/proxy still work (this covers the fixed proxy port and
    per-connection bridge script), then suspend cleanly.

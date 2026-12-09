@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { QueryClient } from '@tanstack/react-query';
-import type { ServerEvent } from '@amp/shared';
+import type { ServerEvent } from '@klamp/shared';
 
 type Listener = (event: ServerEvent) => void;
 

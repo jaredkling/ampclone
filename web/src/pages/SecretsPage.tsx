@@ -14,7 +14,7 @@ import {
   Trash2,
   TriangleAlert,
 } from 'lucide-react';
-import type { Secret, SecretAuditEvent } from '@amp/shared';
+import type { Secret, SecretAuditEvent } from '@klamp/shared';
 import { api } from '../api';
 import { Modal } from '../components/Modal';
 import { cn, timeAgo } from '../lib';
@@ -146,7 +146,7 @@ function SecretEditor({
           />
         </label>
         <p className="secret-hint">
-          Inside a VM: <code>amp-secret get {name.trim() || 'NAME'} --raw</code>
+          Inside a VM: <code>klamp-secret get {name.trim() || 'NAME'} --raw</code>
         </p>
       </div>
     </Modal>
@@ -272,7 +272,7 @@ export function SecretsPage() {
             <h3>No secrets yet</h3>
             <p>
               Add a GitHub token, an API key, or any other credential. VMs can read it with{' '}
-              <code>amp-secret get NAME</code>.
+              <code>klamp-secret get NAME</code>.
             </p>
           </div>
         ) : (
@@ -348,19 +348,19 @@ export function SecretsPage() {
         </div>
         <pre className="secret-snippet">
           <code>{`# list available names
-amp-secret list
+klamp-secret list
 
 # use a value without printing it
-GITHUB_TOKEN="$(amp-secret get github_token --raw)" git push
+GITHUB_TOKEN="$(klamp-secret get github_token --raw)" git push
 
 # load everything as environment variables for one command
-eval "$(amp-secret env)" && npm publish
+eval "$(klamp-secret env)" && npm publish
 
 # git HTTPS credentials are wired automatically for common hosts
 git clone https://github.com/your-org/your-repo`}</code>
         </pre>
         <div className="info-box">
-          Each VM gets <code>/usr/local/bin/amp-secret</code> on boot. A secret named{' '}
+          Each VM gets <code>/usr/local/bin/klamp-secret</code> on boot. A secret named{' '}
           <code>github_token</code> is offered to git for <code>github.com</code>;{' '}
           <code>gitlab_token</code> and <code>bitbucket_token</code> work the same way. Tool output
           containing a known value is redacted before it reaches the model.

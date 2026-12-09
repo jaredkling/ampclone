@@ -1,7 +1,7 @@
 services:
-  ampclone:
+  klamp:
     build: .
-    container_name: ampclone
+    container_name: klamp
     restart: unless-stopped
     ports:
       - "${APP_PORT:-3000}:3000"
@@ -29,9 +29,9 @@ services:
       OPENBAO_ADDR: ${OPENBAO_ADDR:-}
       OPENBAO_TOKEN: ${OPENBAO_TOKEN:-}
       OPENBAO_TOKEN_FILE: ${OPENBAO_TOKEN_FILE:-}
-      OPENBAO_KV_MOUNT: ${OPENBAO_KV_MOUNT:-ampclone}
-      OPENBAO_GUEST_POLICY: ${OPENBAO_GUEST_POLICY:-ampclone-guest}
-      OPENBAO_GUEST_ROLE: ${OPENBAO_GUEST_ROLE:-ampclone-guest}
+      OPENBAO_KV_MOUNT: ${OPENBAO_KV_MOUNT:-klamp}
+      OPENBAO_GUEST_POLICY: ${OPENBAO_GUEST_POLICY:-klamp-guest}
+      OPENBAO_GUEST_ROLE: ${OPENBAO_GUEST_ROLE:-klamp-guest}
       DATA_DIR: /data
       VM_VCPU: ${VM_VCPU:-4}
       VM_RAM_MB: ${VM_RAM_MB:-4096}

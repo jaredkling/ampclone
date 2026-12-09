@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import type { FastifyInstance } from 'fastify';
-import type { CreateThreadInput, SendMessageInput, Thread } from '@amp/shared';
+import type { CreateThreadInput, SendMessageInput, Thread } from '@klamp/shared';
 import { getActiveRun, isThreadActive, startRun, stopRun, stopRunAndWait } from '../agent.js';
 import { paths } from '../config.js';
 import {

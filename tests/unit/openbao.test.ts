@@ -71,7 +71,7 @@ async function startFakeOpenBao(): Promise<{
       const path = url.pathname;
 
       // Token auth method.
-      if (path === '/v1/auth/token/create/ampclone-guest' && req.method === 'POST') {
+      if (path === '/v1/auth/token/create/klamp-guest' && req.method === 'POST') {
         if (!isApp) return send(res, 403, { errors: ['permission denied'] });
         const body = await readBody(req);
         const meta = (body.meta ?? {}) as Record<string, unknown>;
@@ -89,13 +89,13 @@ async function startFakeOpenBao(): Promise<{
       if (path === '/v1/auth/token/lookup-self' && req.method === 'GET') {
         if (isApp) {
           return send(res, 200, {
-            data: { policies: ['ampclone-app', 'default'], ttl: 36_000, renewable: true },
+            data: { policies: ['klamp-app', 'default'], ttl: 36_000, renewable: true },
           });
         }
         if (!isGuest || !guest) return send(res, 403, { errors: ['permission denied'] });
         return send(res, 200, {
           data: {
-            policies: ['ampclone-guest', 'default'],
+            policies: ['klamp-guest', 'default'],
             ttl: 86_400,
             period: 86_400,
             renewable: true,
@@ -121,21 +121,21 @@ async function startFakeOpenBao(): Promise<{
       }
 
       // KV v2.
-      if (!path.startsWith('/v1/ampclone/')) {
+      if (!path.startsWith('/v1/klamp/')) {
         return send(res, 404, { errors: ['no handler for route'] });
       }
       if (!isApp && !isGuest) return send(res, 403, { errors: ['permission denied'] });
       const isWrite = req.method !== 'GET';
       if (isGuest && isWrite) return send(res, 403, { errors: ['permission denied'] });
 
-      if (path === '/v1/ampclone/metadata' && req.method === 'GET') {
+      if (path === '/v1/klamp/metadata' && req.method === 'GET') {
         if (url.searchParams.get('list') !== 'true') {
           return send(res, 404, { errors: ['no handler for route'] });
         }
         return send(res, 200, { data: { keys: [...secrets.keys()] } });
       }
 
-      const metadataPrefix = '/v1/ampclone/metadata/';
+      const metadataPrefix = '/v1/klamp/metadata/';
       if (path.startsWith(metadataPrefix)) {
         const name = decodeURIComponent(path.slice(metadataPrefix.length));
         if (req.method === 'GET') {
@@ -167,7 +167,7 @@ async function startFakeOpenBao(): Promise<{
         }
       }
 
-      const dataPrefix = '/v1/ampclone/data/';
+      const dataPrefix = '/v1/klamp/data/';
       if (path.startsWith(dataPrefix)) {
         const name = decodeURIComponent(path.slice(dataPrefix.length));
         if (req.method === 'GET') {
@@ -263,9 +263,9 @@ test('OpenBaoStore CRUD, usage, guest tokens, and revocation', async () => {
   const store = new OpenBaoStore({
     addr: fake.url,
     token: APP_TOKEN,
-    mount: 'ampclone',
-    guestRole: 'ampclone-guest',
-    guestPolicy: 'ampclone-guest',
+    mount: 'klamp',
+    guestRole: 'klamp-guest',
+    guestPolicy: 'klamp-guest',
     appTokenRenewMs: 0,
     valueCacheTtlMs: 0,
     usage,
@@ -311,7 +311,7 @@ test('OpenBaoStore CRUD, usage, guest tokens, and revocation', async () => {
     );
     assert.equal(await store.guestGet(credential.token, 'alpha'), 'second-value');
 
-    const guestWrite = await fetch(`${fake.url}/v1/ampclone/data/should-fail`, {
+    const guestWrite = await fetch(`${fake.url}/v1/klamp/data/should-fail`, {
       method: 'POST',
       headers: {
         'x-vault-token': credential.token,

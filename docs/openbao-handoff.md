@@ -7,14 +7,14 @@
 > [`docs/openbao/README.md`](openbao/README.md) for current operations and the
 > raw host handoff, and `~/nix-config/README.md` for recovery.
 
-This document describes how to add **OpenBao** as the secret backend for Ampclone,
+This document describes how to add **OpenBao** as the secret backend for Klamp,
 including the NixOS service setup, the one-time bootstrap, and the code changes needed
-on the Ampclone side.
+on the Klamp side.
 
 ## Status
 
 - The current implementation is a self-contained **local** secret store: encrypted SQLite
-  values, a host loopback broker, a per-VM `amp-secret` CLI, and a git credential helper.
+  values, a host loopback broker, a per-VM `klamp-secret` CLI, and a git credential helper.
 - Unit tests and the real-KVM acceptance suite pass for that local backend.
 - OpenBao is now wired into the app via the `SecretStore` abstraction. This document is
   retained as the design record; see [`docs/openbao/README.md`](openbao/README.md) for
@@ -24,7 +24,7 @@ on the Ampclone side.
 ## Target architecture
 
 ```
-Ampclone host
+Klamp host
   ├─ React Secrets UI / Fastify /api/secrets
   │    └─ SecretStore (local | openbao)
   │         └─ OpenBao KV v2 via 127.0.0.1:8200
@@ -36,13 +36,13 @@ Ampclone host
   │    └─ renews the guest token when it is near expiry
   │
   └─ QEMU guestfwd 10.0.2.100:3127 → broker
-       └─ guest /usr/local/bin/amp-secret
-            └─ uses /etc/amp/secrets-token (OpenBao token)
+       └─ guest /usr/local/bin/klamp-secret
+            └─ uses /etc/klamp/secrets-token (OpenBao token)
 ```
 
 Why keep the broker instead of pointing guests directly at OpenBao?
 
-- The `amp-secret` API (`list`, `get NAME`) and git helper stay stable.
+- The `klamp-secret` API (`list`, `get NAME`) and git helper stay stable.
 - The guest only reaches one small allowlisted endpoint, not the entire OpenBao API.
 - OpenBao still performs token validation, policy enforcement, and audit.
 - OpenBao can stay bound to `127.0.0.1`; guests never get direct host networking.
@@ -92,7 +92,7 @@ Notes:
   your threshold of unseal keys (see below).
 - If you need the OpenBao UI from another machine, put it behind a TLS reverse proxy with
   authentication. Do not expose port 8200 directly.
-- If Ampclone runs in a container, the app's `127.0.0.1` is not the host's `127.0.0.1`.
+- If Klamp runs in a container, the app's `127.0.0.1` is not the host's `127.0.0.1`.
   Either run OpenBao in the same compose network, use host networking for the app, or
   expose OpenBao on a private bridge address with TLS and firewall rules.
 - Raft storage gives you `bao operator raft snapshot save/restore`. File storage may be
@@ -112,7 +112,7 @@ export BAO_ADDR=http://127.0.0.1:8200
 
 bao operator init -key-shares=5 -key-threshold=3
 # Store the unseal keys offline and the initial root token separately.
-# Do not put the root token in Ampclone.
+# Do not put the root token in Klamp.
 
 bao operator unseal   # repeat with 3 different unseal keys
 bao status            # should say Sealed: false
@@ -132,7 +132,7 @@ For a single-user homelab it may be an acceptable trade; make the choice explici
 > **Do not run this against the production host.** The mount/policies/role already exist and the
 > app token is managed in sops. `tools/openbao-bootstrap.sh` creates a **new app
 > token** and expects a root/sudo token. Use the nix-config
-> `scripts/openbao/openbao-ampclone-token.sh` for rotation instead.
+> `scripts/openbao/openbao-klamp-token.sh` for rotation instead.
 
 For a fresh deployment, run the helper in this repo:
 
@@ -143,25 +143,25 @@ export BAO_TOKEN=<initial-root-token>
 ```
 
 It is idempotent for the mount/policies/role and prints a **new app token** at the end.
-Store that token for Ampclone. Re-running rotates the app token.
+Store that token for Klamp. Re-running rotates the app token.
 
 What it creates:
 
-- KV v2 mount at `ampclone`.
-- `ampclone-guest` policy: read/list on `ampclone/data/*` and `ampclone/metadata*`,
+- KV v2 mount at `klamp`.
+- `klamp-guest` policy: read/list on `klamp/data/*` and `klamp/metadata*`,
   plus `auth/token/lookup-self` and `auth/token/renew-self`.
-- `ampclone-app` policy: full KV access on `ampclone/*`, plus token role use and
+- `klamp-app` policy: full KV access on `klamp/*`, plus token role use and
   accessor revocation.
-- Token role `ampclone-guest` with `orphan=true`, `period=24h`, `token_ttl=24h`.
-- An app token with `ampclone-app`, orphaned and periodic (default `720h`).
+- Token role `klamp-guest` with `orphan=true`, `period=24h`, `token_ttl=24h`.
+- An app token with `klamp-app`, orphaned and periodic (default `720h`).
 
 ### Why a token role instead of creating orphan tokens directly
 
 - Orphan/periodic token creation normally needs `sudo`/root.
 - A token role stores the orphan/period settings once and limits the policy to
-  `ampclone-guest`.
+  `klamp-guest`.
 - The app token only needs `create`/`update` on
-  `auth/token/create/ampclone-guest`; it cannot mint arbitrary policies.
+  `auth/token/create/klamp-guest`; it cannot mint arbitrary policies.
 - Guest tokens are orphaned, so revoking or rotating the app token does not invalidate
   every running VM. Ampcclone explicitly revokes a VM’s accessor on delete/reset.
 
@@ -169,11 +169,11 @@ What it creates:
 
 | Purpose | OpenBao path |
 | --- | --- |
-| Secret value | `ampclone/data/<NAME>` |
-| Secret metadata (description, timestamps) | `ampclone/metadata/<NAME>` |
-| List names | `GET /v1/ampclone/metadata?list=true` |
-| Delete all versions | `DELETE /v1/ampclone/metadata/<NAME>` |
-| Create guest token | `POST /v1/auth/token/create/ampclone-guest` |
+| Secret value | `klamp/data/<NAME>` |
+| Secret metadata (description, timestamps) | `klamp/metadata/<NAME>` |
+| List names | `GET /v1/klamp/metadata?list=true` |
+| Delete all versions | `DELETE /v1/klamp/metadata/<NAME>` |
+| Create guest token | `POST /v1/auth/token/create/klamp-guest` |
 | Validate guest token | `GET /v1/auth/token/lookup-self` |
 | Renew guest token | `POST /v1/auth/token/renew-self` |
 | Revoke guest token | `POST /v1/auth/token/revoke-accessor` |
@@ -190,7 +190,7 @@ The KV value payload should be:
 
 `custom_metadata` lets the UI list descriptions without reading values.
 
-## 4. Ampclone configuration
+## 4. Klamp configuration
 
 Add these to `.env` / `.env.example`:
 
@@ -200,14 +200,14 @@ SECRETS_BACKEND=openbao
 
 # OpenBao API. Bind OpenBao to loopback and leave TLS disabled only on loopback.
 OPENBAO_ADDR=http://127.0.0.1:8200
-OPENBAO_TOKEN_FILE=/run/secrets/ampclone-openbao-token
+OPENBAO_TOKEN_FILE=/run/secrets/klamp-openbao-token
 # or for local development:
 # OPENBAO_TOKEN=hvs....
 
 # KV v2 mount and token role/policy created by tools/openbao-bootstrap.sh
-OPENBAO_KV_MOUNT=ampclone
-OPENBAO_GUEST_POLICY=ampclone-guest
-OPENBAO_GUEST_ROLE=ampclone-guest
+OPENBAO_KV_MOUNT=klamp
+OPENBAO_GUEST_POLICY=klamp-guest
+OPENBAO_GUEST_ROLE=klamp-guest
 
 # Guest token lifetime. The broker renews tokens near expiry while a VM is active.
 OPENBAO_TOKEN_TTL=24h
@@ -221,20 +221,20 @@ OPENBAO_APP_TOKEN_RENEW_SECONDS=21600
 ```
 
 The app token is privileged. Prefer a systemd credential or root-only file over a
-plaintext environment variable. Example when Ampclone is a NixOS systemd service:
+plaintext environment variable. Example when Klamp is a NixOS systemd service:
 
 ```nix
-systemd.services.ampclone.serviceConfig = {
+systemd.services.klamp.serviceConfig = {
   LoadCredential = [
-    "openbao-token:/run/secrets/ampclone-openbao-token"
+    "openbao-token:/run/secrets/klamp-openbao-token"
   ];
   Environment = [
     "SECRETS_BACKEND=openbao"
     "OPENBAO_ADDR=http://127.0.0.1:8200"
     "OPENBAO_TOKEN_FILE=%d/openbao-token"
-    "OPENBAO_KV_MOUNT=ampclone"
-    "OPENBAO_GUEST_POLICY=ampclone-guest"
-    "OPENBAO_GUEST_ROLE=ampclone-guest"
+    "OPENBAO_KV_MOUNT=klamp"
+    "OPENBAO_GUEST_POLICY=klamp-guest"
+    "OPENBAO_GUEST_ROLE=klamp-guest"
     "OPENBAO_TOKEN_TTL=24h"
     "OPENBAO_TOKEN_PERIOD=24h"
   ];
@@ -244,7 +244,7 @@ systemd.services.ampclone.serviceConfig = {
 For a manual `pnpm start`, export `OPENBAO_TOKEN` or point
 `OPENBAO_TOKEN_FILE` at a `chmod 600` file.
 
-## 5. Ampclone code changes
+## 5. Klamp code changes
 
 The current local backend should be wrapped behind a `SecretStore` interface, and the
 OpenBao implementation selected by `SECRETS_BACKEND` (or auto-selected when
@@ -318,7 +318,7 @@ dependency required). Suggested methods:
 - `updateMetadata(token, name, description)` → `POST /v1/<mount>/metadata/<name>`.
 - `deleteMetadata(token, name)` → `DELETE /v1/<mount>/metadata/<name>`.
 - `issueGuestCredential(threadId)` → `POST /v1/auth/token/create/<guestRole>` with
-  `{ meta: { thread_id }, display_name: "ampclone-<threadId>" }`.
+  `{ meta: { thread_id }, display_name: "klamp-<threadId>" }`.
 - `validateGuestToken(token)` → `GET /v1/auth/token/lookup-self`;
   read `data.meta.thread_id`, `data.ttl`, `data.period`, `data.renewable`.
 - `guestList(token)` → list keys and metadata **with the guest token**.
@@ -354,7 +354,7 @@ existing columns in `secrets`, or switch to this table for consistency.
 
 - authenticates guests with a local HMAC token,
 - reads/decrypts local SQLite values,
-- installs `/usr/local/bin/amp-secret`.
+- installs `/usr/local/bin/klamp-secret`.
 
 Change it to:
 
@@ -364,7 +364,7 @@ Change it to:
    guest token and enforces policy/audit.
 4. Call `store.recordGuestUse(name, threadId)`.
 5. Keep the same `/v1/secrets` and `/v1/secrets/:name` response shapes so
-   `amp-secret` does not change.
+   `klamp-secret` does not change.
 
 Guest token renewal:
 
@@ -379,7 +379,7 @@ Guest token renewal:
 
 ```ts
 const credential = await store.issueGuestCredential(thread.id);
-// write credential.token to /etc/amp/secrets-token
+// write credential.token to /etc/klamp/secrets-token
 // return credential.accessor
 ```
 
@@ -394,8 +394,8 @@ Changes in `server/src/vm/manager.ts`:
 - On adopted running VMs after an app crash, reconcile can mint a new token and
   reinstall over SSH.
 
-The guest CLI and git helper do not change: the token in `/etc/amp/secrets-token` is
-opaque to `/usr/local/bin/amp-secret`; it just sends it to the broker.
+The guest CLI and git helper do not change: the token in `/etc/klamp/secrets-token` is
+opaque to `/usr/local/bin/klamp-secret`; it just sends it to the broker.
 
 ### 5.7 Routes, settings, and UI
 
@@ -428,10 +428,10 @@ and `secretsReady` should be false.
 
 - **License:** OpenBao is MPL-2.0 (OSI-approved; file-level copyleft). It is not MIT/GPL.
   Running it unmodified as a service is fine.
-- **App token scope:** The app token can read/write all `ampclone/*` values and mint
+- **App token scope:** The app token can read/write all `klamp/*` values and mint
   guest tokens via the limited role. Do not use the root token.
 - **Guest token scope:** Guest tokens are orphaned, periodic (24h by default), limited to
-  `ampclone-guest` (read/list), and cannot write secrets.
+  `klamp-guest` (read/list), and cannot write secrets.
 - **All VMs see all secrets** unless you later add per-secret/per-thread paths. This
   matches the current single-user model. If a VM is compromised, it can exfiltrate any
   secret through allowed egress.
@@ -443,8 +443,8 @@ and `secretsReady` should be false.
   with permissions that allow the OpenBao service to append. Audit logs contain token
   metadata and paths, not secret values.
 - **Token rotation:** to rotate the app token, create a new one, update the credential
-  file, restart Ampclone, and revoke the old token. The old guest tokens are orphaned
-  and remain until their TTL or until Ampclone revokes their accessors.
+  file, restart Klamp, and revoke the old token. The old guest tokens are orphaned
+  and remain until their TTL or until Klamp revokes their accessors.
 - **TLS:** loopback plain HTTP is acceptable when the app and OpenBao share a host and
   network namespace. Use TLS if they communicate over any network.
 - **Docker/container:** the current app and QEMU run in one container; OpenBao must be
@@ -473,9 +473,9 @@ and `secretsReady` should be false.
 6. **Manual smoke** — with a real OpenBao:
    ```bash
    curl -s -H "X-Vault-Token: $OPENBAO_TOKEN" \
-     "$OPENBAO_ADDR/v1/ampclone/metadata?list=true"
+     "$OPENBAO_ADDR/v1/klamp/metadata?list=true"
    ```
-   Then add a secret in the UI, run `amp-secret get NAME --raw` in a VM, update the
+   Then add a secret in the UI, run `klamp-secret get NAME --raw` in a VM, update the
    secret, and fetch again without rebooting.
 
 ## 8. Implementation checklist
@@ -505,18 +505,18 @@ and `secretsReady` should be false.
   custom broker but exposes the full OpenBao API to guests (still policy-limited).
 - **Per-thread isolation:** all VMs currently share one read policy. Per-thread paths
   and policies would be a later enhancement.
-- **UI:** keep Ampclone’s Secrets page (thin wrapper) or link to OpenBao’s own UI.
-  The plan keeps the Ampclone page so the app remains the single pane of glass.
+- **UI:** keep Klamp’s Secrets page (thin wrapper) or link to OpenBao’s own UI.
+  The plan keeps the Klamp page so the app remains the single pane of glass.
 
 ## 10. Troubleshooting
 
 | Symptom | Likely cause |
 | --- | --- |
-| `403 permission denied` on KV | mount name/policy mismatch, or app token not attached to `ampclone-app` |
+| `403 permission denied` on KV | mount name/policy mismatch, or app token not attached to `klamp-app` |
 | `404 no handler for route` | KV mount not enabled, or wrong `OPENBAO_KV_MOUNT` |
 | `503 sealed` | OpenBao rebooted and needs unseal |
-| `amp-secret: no broker token found` | helper install failed; check VM log and `systemctl status` for Ampclone |
-| `amp-secret: Invalid or missing thread token` | guest token expired/revoked, or broker cannot reach OpenBao |
+| `klamp-secret: no broker token found` | helper install failed; check VM log and `systemctl status` for Klamp |
+| `klamp-secret: Invalid or missing thread token` | guest token expired/revoked, or broker cannot reach OpenBao |
 | `secretsReady: false` | OpenBao unreachable/unsealed, or app token invalid |
 | Secret change not visible in VM | check the broker is using the guest token; if direct OpenBao later, check token policy |
 | App token expired | re-run the token creation step and update `OPENBAO_TOKEN_FILE` |
@@ -526,8 +526,8 @@ and `secretsReady` should be false.
 `SECRETS_BACKEND=local` must keep working without OpenBao. It uses:
 
 - `data/secrets/master.key` (or `SECRETS_MASTER_KEY`),
-- AES-256-GCM values in `ampclone.db`,
+- AES-256-GCM values in `klamp.db`,
 - HMAC-derived guest tokens,
-- the same broker and `amp-secret` CLI.
+- the same broker and `klamp-secret` CLI.
 
 This is useful for development, tests, and users who do not want to operate OpenBao.

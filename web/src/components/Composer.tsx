@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUp, KeyRound, Square } from 'lucide-react';
-import type { ChatMessage, ModelInfo, Thread } from '@amp/shared';
+import type { ChatMessage, ModelInfo, Thread } from '@klamp/shared';
 import { cn, estimateTokens, formatMoney } from '../lib';
 import { ModelPicker } from './ModelPicker';
 

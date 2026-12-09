@@ -3,7 +3,7 @@ import type {
   GitHubDevicePoll,
   GitHubDeviceStart,
   GitHubStatus,
-} from '@amp/shared';
+} from '@klamp/shared';
 import {
   disconnectGitHub,
   getGitHubStatus,

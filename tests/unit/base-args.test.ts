@@ -29,7 +29,7 @@ test('restricted VM args use KVM, CoW disk, host forwards and guestfwd proxy', (
     common({
       restricted: true,
       guestProxyCmd: "/tmp/bridge.sh",
-      loadSnapshot: 'ampstate',
+      loadSnapshot: 'klampstate',
     }),
   );
 
@@ -38,7 +38,7 @@ test('restricted VM args use KVM, CoW disk, host forwards and guestfwd proxy', (
   assert.equal(pair(args, '-smp'), '4');
   assert.equal(pair(args, '-m'), '4096');
   assert.equal(pair(args, '-uuid'), '11111111-2222-4333-8444-555555555555');
-  assert.equal(pair(args, '-loadvm'), 'ampstate');
+  assert.equal(pair(args, '-loadvm'), 'klampstate');
 
   const drives = args.filter((arg) => arg.startsWith('file='));
   assert.ok(

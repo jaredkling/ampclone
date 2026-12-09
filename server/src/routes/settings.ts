@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import type { Settings, SettingsPatch } from '@amp/shared';
+import type { Settings, SettingsPatch } from '@klamp/shared';
 import { config } from '../config.js';
 import {
   deleteSetting,

@@ -178,15 +178,15 @@ importers:
 
   server:
     dependencies:
-      '@amp/shared':
-        specifier: workspace:*
-        version: link:../shared
       '@fastify/static':
         specifier: ^8.2.0
         version: 8.3.0
       '@fastify/websocket':
         specifier: ^11.0.2
         version: 11.3.8
+      '@klamp/shared':
+        specifier: workspace:*
+        version: link:../shared
       dotenv:
         specifier: ^16.5.0
         version: 16.6.1
@@ -230,7 +230,7 @@ importers:
 
   web:
     dependencies:
-      '@amp/shared':
+      '@klamp/shared':
         specifier: workspace:*
         version: link:../shared
       '@tanstack/react-query':

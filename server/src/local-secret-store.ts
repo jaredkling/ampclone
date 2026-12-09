@@ -1,4 +1,4 @@
-import type { Secret, SecretInput, SecretPatch } from '@amp/shared';
+import type { Secret, SecretInput, SecretPatch } from '@klamp/shared';
 import {
   createSecret,
   deleteSecret,

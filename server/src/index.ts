@@ -185,7 +185,7 @@ async function main(): Promise<void> {
     (config.portalScheme === 'https' && config.publicPort === 443);
   const suffix = defaultPort ? '' : `:${config.publicPort}`;
   console.log('');
-  console.log(`  Ampclone ready`);
+  console.log(`  Klamp ready`);
   console.log(`  App:     ${config.portalScheme}://localhost${suffix}`);
   console.log(
     `  Portals: ${config.portalScheme}://<thread>-<port>.${config.portalDomain}${suffix}`,

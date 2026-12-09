@@ -1,5 +1,5 @@
 {
-  "name": "@amp/web",
+  "name": "@klamp/web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@amp/shared": "workspace:*",
+    "@klamp/shared": "workspace:*",
     "@tanstack/react-query": "^5.81.2",
     "@xterm/addon-fit": "^0.10.0",
     "@xterm/xterm": "^5.5.0",

@@ -24,7 +24,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import type { FileEntry, Thread } from '@amp/shared';
+import type { FileEntry, Thread } from '@klamp/shared';
 import { api } from '../api';
 import {
   cn,

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import type { Portal, Thread } from '@amp/shared';
+import type { Portal, Thread } from '@klamp/shared';
 import { config, guestProxyUrl, paths } from '../config.js';
 import {
   addMessage,
@@ -53,7 +53,17 @@ import {
 import { QmpClient } from './qmp.js';
 import { execRemote, waitForSsh } from './ssh.js';
 
-const SNAPSHOT = 'ampstate';
+const SNAPSHOT = 'klampstate';
+const LEGACY_SNAPSHOT = 'ampstate';
+
+/** Prefer the new snapshot name, but keep resuming VMs saved before the rebrand. */
+function findSnapshot(snapshots: string[]): string | undefined {
+  return snapshots.includes(SNAPSHOT)
+    ? SNAPSHOT
+    : snapshots.includes(LEGACY_SNAPSHOT)
+      ? LEGACY_SNAPSHOT
+      : undefined;
+}
 const execFileAsync = promisify(execFile);
 
 interface VmMeta {
@@ -290,7 +300,7 @@ export class VmManager {
       await execFileAsync(config.qemuImgBin, ['resize', base, `${config.vm.diskGb}G`]);
     }
     const pubKey = await fsp.readFile(paths.sshPubKey, 'utf8');
-    const seed = await createSeedIso(builderDir, 'amp-builder', pubKey, {
+    const seed = await createSeedIso(builderDir, 'klamp-builder', pubKey, {
       installPackages: true,
     });
     const sshPort = await this.allocatePort(config.sshPortStart, (p) => !sshPortInUse(p));
@@ -448,19 +458,20 @@ export class VmManager {
     const seedPath = path.join(paths.vm(id), 'seed.iso');
     if (!(await fileExists(seedPath))) {
       const pubKey = await fsp.readFile(paths.sshPubKey, 'utf8');
-      await createSeedIso(paths.vm(id), `amp-${thread.slug}`, pubKey, {
+      await createSeedIso(paths.vm(id), `klamp-${thread.slug}`, pubKey, {
         proxyUrl: config.guestProxy.enabled ? guestProxyUrl : undefined,
       });
     }
 
     const snapshots = await listSnapshots(overlay);
-    const canResume = Boolean(meta.suspended) && snapshots.includes(SNAPSHOT);
+    const snapshot = findSnapshot(snapshots);
+    const canResume = Boolean(meta.suspended) && Boolean(snapshot);
 
-    if (!canResume && snapshots.includes(SNAPSHOT)) {
+    if (!canResume && snapshot) {
       // A snapshot from a previous shutdown would keep using disk/RAM state we
       // no longer want. Drop it before a cold boot.
       try {
-        await execFileAsync(config.qemuImgBin, ['snapshot', '-d', SNAPSHOT, overlay]);
+        await execFileAsync(config.qemuImgBin, ['snapshot', '-d', snapshot, overlay]);
       } catch (err) {
         console.warn(`[vm ${id}] could not delete stale snapshot: ${errorMessage(err)}`);
       }
@@ -488,7 +499,7 @@ export class VmManager {
       seed: seedPath,
       qmpPath,
       hostForwards: forwards,
-      loadSnapshot: canResume ? SNAPSHOT : undefined,
+      loadSnapshot: canResume ? snapshot : undefined,
       restricted: config.guestProxy.enabled,
       guestProxyCmd: this.guestProxyCmd ?? undefined,
       guestForwards:
@@ -738,6 +749,11 @@ export class VmManager {
         await execFileAsync(config.qemuImgBin, ['snapshot', '-d', SNAPSHOT, overlay]).catch(
           () => undefined,
         );
+      } else {
+        // Once klampstate is safely saved, the pre-rebrand snapshot is stale.
+        await execFileAsync(config.qemuImgBin, ['snapshot', '-d', LEGACY_SNAPSHOT, overlay]).catch(
+          () => undefined,
+        );
       }
       await this.writeMeta(id, { ...meta, suspended: saved, pid: undefined });
       this.setState(id, saved ? 'suspended' : 'stopped');
@@ -758,7 +774,7 @@ export class VmManager {
       // down without data loss, restore it briefly, let systemd power off
       // cleanly, then discard the snapshot.
       const snapshots = await listSnapshots(overlay);
-      if (thread.vmState === 'suspended' && meta.suspended && snapshots.includes(SNAPSHOT)) {
+      if (thread.vmState === 'suspended' && meta.suspended && findSnapshot(snapshots)) {
         console.log(`[vm ${id}] resuming suspended VM for clean shutdown…`);
         await this.start(id, false);
         thread = getThread(id);
@@ -799,9 +815,10 @@ export class VmManager {
       // snapshot frees clusters logically but does not shrink the qcow2 file,
       // so compact the (now small) overlay afterwards.
       let droppedSnapshot = false;
-      if ((await listSnapshots(overlay)).includes(SNAPSHOT)) {
+      const staleSnapshot = findSnapshot(await listSnapshots(overlay));
+      if (staleSnapshot) {
         try {
-          await execFileAsync(config.qemuImgBin, ['snapshot', '-d', SNAPSHOT, overlay]);
+          await execFileAsync(config.qemuImgBin, ['snapshot', '-d', staleSnapshot, overlay]);
           droppedSnapshot = true;
         } catch (err) {
           console.warn(`[vm ${id}] could not drop snapshot: ${errorMessage(err)}`);
@@ -973,7 +990,7 @@ export class VmManager {
         continue;
       }
       const snapshots = await listSnapshots(overlay);
-      const suspended = Boolean(meta.suspended) && snapshots.includes(SNAPSHOT);
+      const suspended = Boolean(meta.suspended) && Boolean(findSnapshot(snapshots));
       console.log(
         `[vm ${thread.id}] reconciled from ${thread.vmState} to ${suspended ? 'suspended' : 'stopped'}`,
       );

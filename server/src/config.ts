@@ -92,9 +92,9 @@ export const config = {
       addr: (openBaoAddr || 'http://127.0.0.1:8200').replace(/\/$/, ''),
       token: process.env.OPENBAO_TOKEN ?? '',
       tokenFile: process.env.OPENBAO_TOKEN_FILE ?? '',
-      mount: process.env.OPENBAO_KV_MOUNT ?? 'ampclone',
-      guestPolicy: process.env.OPENBAO_GUEST_POLICY ?? 'ampclone-guest',
-      guestRole: process.env.OPENBAO_GUEST_ROLE ?? 'ampclone-guest',
+      mount: process.env.OPENBAO_KV_MOUNT ?? 'klamp',
+      guestPolicy: process.env.OPENBAO_GUEST_POLICY ?? 'klamp-guest',
+      guestRole: process.env.OPENBAO_GUEST_ROLE ?? 'klamp-guest',
       namespace: process.env.OPENBAO_NAMESPACE ?? '',
       appTokenRenewSeconds: num('OPENBAO_APP_TOKEN_RENEW_SECONDS', 6 * 3600),
     },
@@ -140,7 +140,7 @@ export const paths = {
     return path.join(paths.secrets, 'master.key');
   },
   get db() {
-    return path.join(config.dataDir, 'ampclone.db');
+    return path.join(config.dataDir, 'klamp.db');
   },
   vm(threadId: string) {
     return path.join(paths.vms, threadId);

@@ -8,10 +8,14 @@ export function isValidSecretName(name: string): boolean {
 }
 
 /** Secrets with this prefix are app-managed and hidden from guests and the UI. */
-export const INTERNAL_SECRET_PREFIX = '_amp_';
+export const INTERNAL_SECRET_PREFIX = '_klamp_';
+/** Pre-rebrand internal names still count as internal until migrated. */
+const LEGACY_INTERNAL_SECRET_PREFIX = '_amp_';
 
 export function isInternalSecretName(name: string): boolean {
-  return name.startsWith(INTERNAL_SECRET_PREFIX);
+  return (
+    name.startsWith(INTERNAL_SECRET_PREFIX) || name.startsWith(LEGACY_INTERNAL_SECRET_PREFIX)
+  );
 }
 
 const ENCRYPTION_VERSION = 'v1';

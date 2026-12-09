@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { AlertTriangle, Bot, Sparkles, User } from 'lucide-react';
-import type { ActiveRun, ChatMessage, Thread, ToolStep } from '@amp/shared';
+import type { ActiveRun, ChatMessage, Thread, ToolStep } from '@klamp/shared';
 import { cn, timeAgo } from '../lib';
 import { Markdown } from './Markdown';
 import { ToolCallCard } from './ToolCallCard';
@@ -144,7 +144,7 @@ export function MessageList({
               </div>
               <div className="message-body">
                 <div className="message-meta">
-                  <span>Ampclone</span>
+                  <span>Klamp</span>
                   <time>{timeAgo(message.createdAt)}</time>
                   {message.meta?.cost ? (
                     <span className="message-cost">${message.meta.cost.toFixed(4)}</span>
@@ -191,7 +191,7 @@ export function MessageList({
             </div>
             <div className="message-body">
               <div className="message-meta">
-                <span>Ampclone</span>
+                <span>Klamp</span>
                 <span className="live-indicator">
                   <span className="pulse-dot" /> working
                 </span>

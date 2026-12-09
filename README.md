@@ -1,4 +1,4 @@
-# Ampclone
+# Klamp
 
 A self-hosted, single-user take on [ampcode.com](https://ampcode.com): long-running agent
 threads, each in its own disposable KVM virtual machine, with a chat UI, terminal, file
@@ -32,7 +32,7 @@ through [OpenRouter](https://openrouter.ai).
   Settings. Keys are stored locally (or supplied via `OPENROUTER_API_KEY`).
 - **Secret manager.** Store GitHub tokens, API keys, and passwords in the web UI. Values are
   encrypted at rest and fetched by every VM at runtime over a host-only broker; nothing is
-  baked into the sandbox image. VMs get an `amp-secret` CLI and an automatic git credential
+  baked into the sandbox image. VMs get an `klamp-secret` CLI and an automatic git credential
   helper.
 - **PWA.** Installable app shell, service worker, mobile layout.
 
@@ -153,8 +153,8 @@ Copy `.env.example` to `.env`. The important knobs:
 | `SECRETS_BACKEND` | `local` | `local` or `openbao` (auto-selects OpenBao when `OPENBAO_ADDR` is set) |
 | `OPENBAO_ADDR` | — | OpenBao API, e.g. `http://127.0.0.1:8200` |
 | `OPENBAO_TOKEN_FILE` / `OPENBAO_TOKEN` | — | Privileged app token (prefer a root-only file or systemd credential) |
-| `OPENBAO_KV_MOUNT` | `ampclone` | KV v2 mount containing Ampclone secrets |
-| `OPENBAO_GUEST_POLICY` / `OPENBAO_GUEST_ROLE` | `ampclone-guest` | Read-only guest policy and token role |
+| `OPENBAO_KV_MOUNT` | `klamp` | KV v2 mount containing Klamp secrets |
+| `OPENBAO_GUEST_POLICY` / `OPENBAO_GUEST_ROLE` | `klamp-guest` | Read-only guest policy and token role |
 | `GITHUB_OAUTH_CLIENT_ID` | — | Optional GitHub OAuth App client ID (or set it in Settings) |
 | `GITHUB_OAUTH_SCOPES` | `repo workflow` | Scopes for device flow; `workflow` allows pushing GitHub Actions files |
 | `GITHUB_OAUTH_REFRESH_INTERVAL_MS` | `300000` | Background token refresh check interval |
@@ -182,7 +182,7 @@ To access the app from a phone or another machine, put it behind a reverse proxy
 wildcard DNS name and HTTPS. Example with Caddy (wildcard TLS requires a DNS challenge):
 
 ```caddyfile
-amp.example.com, *.amp.example.com {
+klamp.example.com, *.klamp.example.com {
   tls {
     dns cloudflare {env.CF_API_TOKEN}
   }
@@ -190,17 +190,17 @@ amp.example.com, *.amp.example.com {
 }
 ```
 
-Then run Ampclone with:
+Then run Klamp with:
 
 ```dotenv
 BIND_HOST=127.0.0.1
 APP_PORT=3000
 PUBLIC_PORT=443
-PORTAL_DOMAIN=amp.example.com
+PORTAL_DOMAIN=klamp.example.com
 PORTAL_SCHEME=https
 ```
 
-Portals become `https://<threadslug>-<port>.amp.example.com`. PWA installation on Android
+Portals become `https://<threadslug>-<port>.klamp.example.com`. PWA installation on Android
 and iOS requires HTTPS (Chrome allows service workers on `localhost` without it). For quick
 LAN experiments without a domain, `PORTAL_DOMAIN=192.168.1.50.nip.io` and
 `BIND_HOST=0.0.0.0` works for plain HTTP, but PWA install will be unavailable on the phone.
@@ -256,8 +256,8 @@ cannot access the app origin, cookies, storage, or API.
 
 Republishing an artifact with the **same name** creates a new version; the gallery shows the
 latest version, and older versions remain downloadable from the preview. A shared artifact
-template and stylesheet are installed in each VM at `~/.amp/artifact/template.html` and
-`amp-artifact.css` so generated HTML docs keep a consistent visual language.
+template and stylesheet are installed in each VM at `~/.klamp/artifact/template.html` and
+`klamp-artifact.css` so generated HTML docs keep a consistent visual language.
 
 Use **portals** for running applications that need a live server or backend; use **artifacts**
 for durable output that should remain available when the VM is suspended. Screenshots and images
@@ -275,19 +275,19 @@ makes existing local values unreadable.
 For production, the OpenBao backend stores values in a KV v2 mount and mints a read-only guest
 token per VM. The list API still omits values, and the UI only reveals one on an explicit Copy.
 
-Every VM is provisioned with `/usr/local/bin/amp-secret`, which talks to a loopback broker on
+Every VM is provisioned with `/usr/local/bin/klamp-secret`, which talks to a loopback broker on
 the host through a QEMU `guestfwd` rule. No user-managed secret is baked into the base image,
 seed ISO, or thread overlay, and a value changed in the UI is returned on the next lookup:
 
 ```bash
-amp-secret list                              # names + descriptions
-amp-secret get github_token --raw            # print a value (no trailing newline)
-GITHUB_TOKEN="$(amp-secret get github_token --raw)" git push
-eval "$(amp-secret env)" && npm publish      # export every secret for one command
+klamp-secret list                              # names + descriptions
+klamp-secret get github_token --raw            # print a value (no trailing newline)
+GITHUB_TOKEN="$(klamp-secret get github_token --raw)" git push
+eval "$(klamp-secret env)" && npm publish      # export every secret for one command
 ```
 
 A secret named `github_token` is automatically offered to git for `github.com` through the
-`amp-secret git-credential` helper; `gitlab_token` and `bitbucket_token` do the same for those
+`klamp-secret git-credential` helper; `gitlab_token` and `bitbucket_token` do the same for those
 hosts. More generally, `git_<host_with_underscores>` works for any HTTPS git host.
 
 ### GitHub OAuth (optional)
@@ -299,7 +299,7 @@ Instead of pasting a PAT, connect GitHub from **Settings → GitHub**:
    unused by device flow.
 3. Paste the client ID into Settings and click **Connect GitHub**.
 
-Ampclone uses GitHub's device flow (no client secret or callback), stores the resulting
+Klamp uses GitHub's device flow (no client secret or callback), stores the resulting
 `github_token` in the secret backend, and refreshes it before expiry. The internal refresh
 token is hidden from guests and the Secrets UI. The existing HTTPS git helper picks up
 `github_token` automatically.
@@ -331,10 +331,10 @@ sandbox can exfiltrate a secret through the allowed HTTP(S) proxy. Keep the data
 OpenBao is the intended production backend. On the production host it is already installed, initialized,
 unsealed, and provisioned:
 
-- KV v2 mount `ampclone`
-- policies `ampclone-app` and `ampclone-guest`
-- token role `ampclone-guest`
-- an Ampclone app token in sops at `openbao/app_token`
+- KV v2 mount `klamp`
+- policies `klamp-app` and `klamp-guest`
+- token role `klamp-guest`
+- an Klamp app token in sops at `openbao/app_token`
 - auto-unseal from sops-managed unseal keys
 
 **Do not reinitialize OpenBao.** The initial root token has been revoked. Do not run
@@ -357,7 +357,29 @@ default zero-ops fallback.
 [`docs/openbao/README.md`](docs/openbao/README.md) is the canonical operational README:
 current state, app-token handling, KV conventions, policies, guest token lifecycle,
 verification, rotation, security rules, and troubleshooting. The raw host handoff is in
-[`docs/openbao-ampclone-handoff.md`](docs/openbao-ampclone-handoff.md).
+[`docs/openbao-klamp-handoff.md`](docs/openbao-klamp-handoff.md).
+
+### Migrating an existing Ampclone install
+
+The rebrand is mostly automatic, but OpenBao state needs a root/sudo token once:
+
+```bash
+export BAO_ADDR=http://127.0.0.1:8200
+export BAO_TOKEN=<root-or-sudo-token>
+./tools/migrate-ampclone-to-klamp.sh
+```
+
+That copies every KV value/description from `ampclone/` to `klamp/`, creates the
+`klamp-app` / `klamp-guest` policies and guest role, and prints a new app token to
+store in sops. Set `APPLY_ENV=1` to rewrite the three `OPENBAO_*` names in `.env`.
+
+Other live state is adopted automatically:
+
+- `data/ampclone.db` is renamed to `data/klamp.db` on first start.
+- Suspended VMs saved under the old `ampstate` QEMU snapshot still resume; new
+  snapshots use `klampstate`.
+- `/usr/local/bin/amp-secret` remains as a symlink to `klamp-secret` for scripts
+  written before the rename.
 
 ## Development
 
@@ -427,7 +449,7 @@ Everything lives under `DATA_DIR`:
 
 ```
 data/
-  ampclone.db              # SQLite (WAL; local backend secret values are encrypted)
+  klamp.db              # SQLite (WAL; local backend secret values are encrypted)
   ssh/id_ed25519           # guest SSH key
   secrets/master.key       # local backend encryption key (unless env key is set)
   images/

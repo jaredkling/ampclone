@@ -68,7 +68,7 @@ export function Layout() {
           <Menu size={19} />
         </button>
         <NavLink to="/" className="mobile-logo">
-          <span className="logo-mark small">a</span> ampclone
+          <img className="logo-mark small" src="/icon.svg" alt="" /> klamp
         </NavLink>
         <button className="icon-btn" onClick={() => setNewThread(true)} aria-label="New thread">
           <Plus size={19} />
@@ -80,9 +80,9 @@ export function Layout() {
       <aside className={cn('sidebar', mobileOpen && 'open')}>
         <div className="sidebar-head">
           <NavLink to="/" className="logo">
-            <span className="logo-mark">a</span>
+            <img className="logo-mark" src="/icon.svg" alt="" />
             <span className="logo-text">
-              ampclone
+              klamp
               <small>agent sandboxes</small>
             </span>
           </NavLink>

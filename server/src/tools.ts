@@ -1,6 +1,6 @@
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import type { Portal, Thread } from '@amp/shared';
+import type { Portal, Thread } from '@klamp/shared';
 import { config, paths } from './config.js';
 import {
   addArtifact,
@@ -129,7 +129,7 @@ export const TOOLS: ToolDefinition[] = [
     function: {
       name: 'publish_artifact',
       description:
-        'Publish one final, user-facing deliverable to the thread\'s Artifacts gallery. Use this selectively: artifacts are durable deliverables, not a record of intermediate checks, screenshots, or every iteration.\n\nFor plans, documentation, explainers, reports, dashboards, calculators, and other interactive outputs, prefer a single self-contained HTML file with inline CSS/JS and data: URIs, then publish it. HTML artifacts open in a sandboxed interactive viewer. Use the shared template at ~/.amp/artifact/template.html for consistent styling.\n\nPublishing again with the same name creates a new version of that artifact and keeps previous versions downloadable, so use stable names for iterative deliverables.\n\nUse screenshots/images only when the result is inherently visual (UI screenshot, visual bug, generated image); publish the final version once. For running apps or anything needing a live server, use expose_port (portals) instead. Do not publish source code or scratch files.',
+        'Publish one final, user-facing deliverable to the thread\'s Artifacts gallery. Use this selectively: artifacts are durable deliverables, not a record of intermediate checks, screenshots, or every iteration.\n\nFor plans, documentation, explainers, reports, dashboards, calculators, and other interactive outputs, prefer a single self-contained HTML file with inline CSS/JS and data: URIs, then publish it. HTML artifacts open in a sandboxed interactive viewer. Use the shared template at ~/.klamp/artifact/template.html for consistent styling.\n\nPublishing again with the same name creates a new version of that artifact and keeps previous versions downloadable, so use stable names for iterative deliverables.\n\nUse screenshots/images only when the result is inherently visual (UI screenshot, visual bug, generated image); publish the final version once. For running apps or anything needing a live server, use expose_port (portals) instead. Do not publish source code or scratch files.',
       parameters: {
         type: 'object',
         properties: {

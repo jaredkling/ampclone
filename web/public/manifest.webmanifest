@@ -1,6 +1,6 @@
 {
-  "name": "Ampclone",
-  "short_name": "Ampclone",
+  "name": "Klamp",
+  "short_name": "Klamp",
   "description": "Self-hosted agent threads in isolated KVM sandboxes.",
   "id": "/",
   "start_url": "/",

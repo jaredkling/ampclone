@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import type { Stats } from '@amp/shared';
+import type { Stats } from '@klamp/shared';
 import { paths } from '../config.js';
 import { getStats, listThreads } from '../db.js';
 import { dirSize, mapLimit } from '../util.js';

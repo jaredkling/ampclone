@@ -3,7 +3,7 @@ import type {
   GitHubDevicePoll,
   GitHubDeviceStart,
   GitHubStatus,
-} from '@amp/shared';
+} from '@klamp/shared';
 import { config } from './config.js';
 import { deleteSetting, getSetting, setSetting } from './db.js';
 import { log, secretLog } from './log.js';
@@ -15,6 +15,7 @@ import { errorMessage } from './util.js';
 
 const ACCESS_SECRET = 'github_token';
 const REFRESH_SECRET = `${INTERNAL_SECRET_PREFIX}github_refresh_token`;
+const LEGACY_REFRESH_SECRET = '_amp_github_refresh_token';
 const AUTH_SETTING = 'github_auth';
 const CLIENT_ID_SETTING = 'github_client_id';
 
@@ -109,6 +110,13 @@ async function removeSecret(name: string): Promise<void> {
   if (existing) await store.delete(existing.id);
 }
 
+/** Read the refresh token, falling back to the pre-rebrand secret name. */
+async function getRefreshSecret(store: ReturnType<typeof getSecretStore>) {
+  const current = await store.getByName(REFRESH_SECRET);
+  if (current) return current;
+  return store.getByName(LEGACY_REFRESH_SECRET);
+}
+
 async function saveTokens(input: {
   accessToken: string;
   refreshToken?: string | null;
@@ -121,7 +129,7 @@ async function saveTokens(input: {
   await upsertSecret(
     ACCESS_SECRET,
     input.accessToken,
-    'GitHub OAuth access token (managed by Ampclone)',
+    'GitHub OAuth access token (managed by Klamp)',
   );
   if (input.refreshToken) {
     await upsertSecret(
@@ -129,8 +137,10 @@ async function saveTokens(input: {
       input.refreshToken,
       'GitHub OAuth refresh token (internal; do not edit)',
     );
+    await removeSecret(LEGACY_REFRESH_SECRET);
   } else {
     await removeSecret(REFRESH_SECRET);
+    await removeSecret(LEGACY_REFRESH_SECRET);
   }
 
   const now = Date.now();
@@ -160,7 +170,7 @@ async function githubRequest<T>(
 ): Promise<T> {
   const headers: Record<string, string> = {
     accept: 'application/json',
-    'user-agent': 'ampclone',
+    'user-agent': 'klamp',
     ...(init.headers as Record<string, string> | undefined),
   };
   let body = init.body;
@@ -471,7 +481,7 @@ export async function getGitHubStatus(): Promise<GitHubStatus> {
     const store = getSecretStore();
     [access, refresh] = await Promise.all([
       store.getByName(ACCESS_SECRET),
-      store.getByName(REFRESH_SECRET),
+      getRefreshSecret(store),
     ]);
   } catch {
     // The status endpoint should still render if the backend is down.
@@ -494,7 +504,7 @@ export async function refreshGitHubToken(): Promise<GitHubStatus> {
   const auth = readAuth();
   if (!auth) throw new GitHubAuthError('GitHub is not connected.', 400);
   const store = getSecretStore();
-  const refreshSecret = await store.getByName(REFRESH_SECRET);
+  const refreshSecret = await getRefreshSecret(store);
   if (!refreshSecret) {
     throw new GitHubAuthError('No GitHub refresh token is stored. Reconnect GitHub.', 400);
   }
@@ -564,6 +574,7 @@ export async function disconnectGitHub(): Promise<void> {
   resetGitHubDeviceFlows();
   await removeSecret(ACCESS_SECRET);
   await removeSecret(REFRESH_SECRET);
+  await removeSecret(LEGACY_REFRESH_SECRET);
   deleteSetting(AUTH_SETTING);
   auditSecretAccess({
     action: 'github.disconnect',

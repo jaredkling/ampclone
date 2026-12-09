@@ -139,7 +139,7 @@ test('KVM sandbox acceptance', { timeout: 20 * 60_000 }, async (t) => {
       const env = await sshExec(
         ctx,
         threadA,
-        'set -e; uname -r; nproc; cloud-init status; node --version; echo "DISK_BYTES=$(df -B1 / | awk \'NR==2 {print $2}\')"; echo "PROXY=$http_proxy"; git config --system --get http.proxy; test -f /etc/apt/apt.conf.d/95amp-proxy; test -f /home/agent/.npmrc; test -f /home/agent/.amp/artifact/template.html; test -f /home/agent/.amp/artifact/amp-artifact.css; echo ARTIFACT_ASSETS=OK; echo OK',
+        'set -e; uname -r; nproc; cloud-init status; node --version; echo "DISK_BYTES=$(df -B1 / | awk \'NR==2 {print $2}\')"; echo "PROXY=$http_proxy"; git config --system --get http.proxy; test -f /etc/apt/apt.conf.d/95klamp-proxy; test -f /home/agent/.npmrc; test -f /home/agent/.klamp/artifact/template.html; test -f /home/agent/.klamp/artifact/klamp-artifact.css; echo ARTIFACT_ASSETS=OK; echo OK',
         { timeout: 30_000 },
       );
       assert.equal(env.code, 0, env.stderr);
@@ -164,7 +164,7 @@ test('KVM sandbox acceptance', { timeout: 20 * 60_000 }, async (t) => {
 
     await t.test('fetches host-managed secrets live inside the guest', async () => {
       const runId = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-      const gitHost = ctx.openBaoMode ? `ampclone-kvm-${runId}.invalid` : 'github.com';
+      const gitHost = ctx.openBaoMode ? `klamp-kvm-${runId}.invalid` : 'github.com';
       const secretName = ctx.openBaoMode
         ? `git_${gitHost.replace(/[^a-z0-9]+/g, '_')}`
         : 'github_token';
@@ -183,20 +183,20 @@ test('KVM sandbox acceptance', { timeout: 20 * 60_000 }, async (t) => {
       assert.ok(listed, `created secret missing from list: ${JSON.stringify(list.body)}`);
       assert.equal(listed.value, undefined, 'list must not return values');
 
-      const names = await sshExec(ctx, threadA, 'amp-secret list', { timeout: 30_000 });
+      const names = await sshExec(ctx, threadA, 'klamp-secret list', { timeout: 30_000 });
       assert.equal(names.code, 0, names.stderr);
       assert.ok(names.stdout.includes(secretName), names.stdout);
 
       const fetched = await sshExec(
         ctx,
         threadA,
-        `amp-secret get ${secretName} --raw`,
+        `klamp-secret get ${secretName} --raw`,
         { timeout: 30_000 },
       );
       assert.equal(fetched.code, 0, fetched.stderr);
       assert.equal(fetched.stdout, firstValue);
 
-      const hostDb = await fs.readFile(path.join(ctx.dataDir, 'ampclone.db'));
+      const hostDb = await fs.readFile(path.join(ctx.dataDir, 'klamp.db'));
       assert.ok(
         !hostDb.includes(Buffer.from(firstValue)),
         'secret value must not be stored in the local SQLite backend',
@@ -212,7 +212,7 @@ test('KVM sandbox acceptance', { timeout: 20 * 60_000 }, async (t) => {
       const fetchedAgain = await sshExec(
         ctx,
         threadA,
-        `amp-secret get ${secretName} --raw`,
+        `klamp-secret get ${secretName} --raw`,
         { timeout: 30_000 },
       );
       assert.equal(fetchedAgain.code, 0, fetchedAgain.stderr);
@@ -221,7 +221,7 @@ test('KVM sandbox acceptance', { timeout: 20 * 60_000 }, async (t) => {
       const credential = await sshExec(
         ctx,
         threadA,
-        `printf "protocol=https\\nhost=${gitHost}\\n\\n" | amp-secret git-credential`,
+        `printf "protocol=https\\nhost=${gitHost}\\n\\n" | klamp-secret git-credential`,
         { timeout: 30_000 },
       );
       assert.equal(credential.code, 0, credential.stderr);
@@ -572,7 +572,7 @@ test('KVM sandbox acceptance', { timeout: 20 * 60_000 }, async (t) => {
         `suspend should grow the overlay with VM RAM (before=${before.body.thread.diskBytes}, after=${afterSuspend.thread.diskBytes})`,
       );
       const snapshots = await qemuSnapshots(overlayPath(ctx, threadA.id));
-      assert.ok(snapshots.includes('ampstate'), `missing ampstate snapshot: ${snapshots}`);
+      assert.ok(snapshots.includes('klampstate'), `missing klampstate snapshot: ${snapshots}`);
 
       const portalsBefore = await api(ctx, `/api/threads/${threadA.id}/portals`);
       const httpPortal = portalsBefore.body.find((p) => p.port === 8000);
@@ -590,7 +590,7 @@ test('KVM sandbox acceptance', { timeout: 20 * 60_000 }, async (t) => {
       const meta = await readMeta(ctx, threadA.id);
       assert.notEqual(meta.pid, qemuBefore);
       assert.ok(qemuArgs(meta.pid).includes('-loadvm'));
-      assert.equal(qemuArgs(meta.pid)[qemuArgs(meta.pid).indexOf('-loadvm') + 1], 'ampstate');
+      assert.equal(qemuArgs(meta.pid)[qemuArgs(meta.pid).indexOf('-loadvm') + 1], 'klampstate');
 
       await waitForSsh(ctx, threadA);
       const restored = await sshExec(
@@ -685,7 +685,7 @@ test('KVM sandbox acceptance', { timeout: 20 * 60_000 }, async (t) => {
       assert.equal(pidAlive(runningPid), false, 'graceful shutdown must stop QEMU');
       const stoppedMeta = await readMeta(ctx, threadA.id);
       assert.equal(stoppedMeta.suspended, true);
-      assert.ok((await qemuSnapshots(overlayPath(ctx, threadA.id))).includes('ampstate'));
+      assert.ok((await qemuSnapshots(overlayPath(ctx, threadA.id))).includes('klampstate'));
 
       health = await startServer(ctx);
       assert.equal(health.guestProxy, true);

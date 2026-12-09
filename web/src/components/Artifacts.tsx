@@ -13,7 +13,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import type { Artifact, Thread } from '@amp/shared';
+import type { Artifact, Thread } from '@klamp/shared';
 import { api } from '../api';
 import { cn, formatBytes, timeAgo } from '../lib';
 import { Modal } from './Modal';

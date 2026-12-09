@@ -15,7 +15,7 @@ import {
   Timer,
   TriangleAlert,
 } from 'lucide-react';
-import type { SettingsPatch } from '@amp/shared';
+import type { SettingsPatch } from '@klamp/shared';
 import { api } from '../api';
 import { GitHubCard } from '../components/GitHubCard';
 import { ModelPicker } from '../components/ModelPicker';

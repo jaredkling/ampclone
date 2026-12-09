@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Bootstrap OpenBao for Ampclone: KV v2 mount, app/guest policies, guest token
+# Bootstrap OpenBao for Klamp: KV v2 mount, app/guest policies, guest token
 # role, and a new app token. Run with a root/sudo token during initial setup.
 #
 #   export BAO_ADDR=http://127.0.0.1:8200
@@ -11,19 +11,19 @@
 # against the existing production cluster. That cluster is already initialized,
 # unsealed, and provisioned; its app token is managed in sops. Re-running this
 # script creates a new app token and expects a root/sudo token. Use
-# ~/nix-config/scripts/openbao/openbao-ampclone-token.sh for rotation.
+# ~/nix-config/scripts/openbao/openbao-klamp-token.sh for rotation.
 # Never run `bao operator init` on an initialized cluster.
 #
 # The printed app token is privileged. Store it in OPENBAO_TOKEN or a root-only
-# OPENBAO_TOKEN_FILE and give it to the Ampclone service, not to guests.
+# OPENBAO_TOKEN_FILE and give it to the Klamp service, not to guests.
 set -euo pipefail
 
 : "${BAO_ADDR:=http://127.0.0.1:8200}"
 : "${BAO_TOKEN:?Set BAO_TOKEN to a root/sudo token for bootstrap}"
-KV_MOUNT="${KV_MOUNT:-ampclone}"
-GUEST_POLICY="${GUEST_POLICY:-ampclone-guest}"
-APP_POLICY="${APP_POLICY:-ampclone-app}"
-GUEST_ROLE="${GUEST_ROLE:-ampclone-guest}"
+KV_MOUNT="${KV_MOUNT:-klamp}"
+GUEST_POLICY="${GUEST_POLICY:-klamp-guest}"
+APP_POLICY="${APP_POLICY:-klamp-app}"
+GUEST_ROLE="${GUEST_ROLE:-klamp-guest}"
 TOKEN_TTL="${TOKEN_TTL:-24h}"
 TOKEN_PERIOD="${TOKEN_PERIOD:-24h}"
 APP_TOKEN_PERIOD="${APP_TOKEN_PERIOD:-720h}"
@@ -70,7 +70,7 @@ path "auth/token/renew-self" {
 EOF
 
 cat >"$tmp/${APP_POLICY}.hcl" <<EOF
-# Ampclone control-plane access.
+# Klamp control-plane access.
 path "${KV_MOUNT}/*" {
   capabilities = ["create", "read", "update", "patch", "delete", "list"]
 }
@@ -105,14 +105,14 @@ echo "configuring token role ${GUEST_ROLE}"
   token_period="${TOKEN_PERIOD}" >/dev/null
 
 echo
-echo "Creating a new Ampclone app token (period ${APP_TOKEN_PERIOD})..."
+echo "Creating a new Klamp app token (period ${APP_TOKEN_PERIOD})..."
 echo "Store the value below as OPENBAO_TOKEN or OPENBAO_TOKEN_FILE."
 echo
 "$BAO" token create \
   -policy="$APP_POLICY" \
   -orphan \
   -period="$APP_TOKEN_PERIOD" \
-  -display-name="ampclone-app" \
+  -display-name="klamp-app" \
   -field=token
 echo
 echo "Done. Re-run this script to rotate the app token."

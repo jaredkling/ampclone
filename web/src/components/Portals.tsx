@@ -10,7 +10,7 @@ import {
   RefreshCw,
   Trash2,
 } from 'lucide-react';
-import type { Portal, PortInfo, Thread } from '@amp/shared';
+import type { Portal, PortInfo, Thread } from '@klamp/shared';
 import { api } from '../api';
 
 export function PortalsView({ thread }: { thread: Thread }) {

@@ -1,5 +1,5 @@
 import type { ServerResponse } from 'node:http';
-import type { ServerEvent } from '@amp/shared';
+import type { ServerEvent } from '@klamp/shared';
 import { newId } from './util.js';
 
 type Subscriber = {
