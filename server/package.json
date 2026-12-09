@@ -13,7 +13,6 @@
     "@klamp/shared": "workspace:*",
     "@fastify/static": "^10.1.2",
     "@fastify/websocket": "^11.0.2",
-    "dotenv": "^16.5.0",
     "fastify": "^5.4.0",
     "pino": "^10.4.0",
     "ssh2": "^1.16.0",

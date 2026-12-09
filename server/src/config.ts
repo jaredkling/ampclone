@@ -1,10 +1,20 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import dotenv from 'dotenv';
 
 const root = path.resolve(import.meta.dirname, '../..');
-dotenv.config({ path: path.join(root, '.env') });
-dotenv.config({ path: path.join(process.cwd(), '.env') });
+// Native loader: variables already set in the process environment win, which
+// matches dotenv's default behavior. Check both the repo root and cwd so the
+// native and container runs resolve .env the same way.
+for (const envFile of new Set([path.join(root, '.env'), path.join(process.cwd(), '.env')])) {
+  if (!fs.existsSync(envFile)) continue;
+  try {
+    process.loadEnvFile(envFile);
+  } catch (err) {
+    console.warn(
+      `[config] could not load ${envFile}: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+}
 
 function num(name: string, fallback: number): number {
   const raw = process.env[name];
