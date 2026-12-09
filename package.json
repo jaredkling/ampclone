@@ -1,0 +1,23 @@
+{
+  "name": "ampclone",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@12.9.0",
+  "scripts": {
+    "dev": "pnpm build:shared && concurrently -k -n server,web -c blue,magenta \"pnpm --filter @amp/server dev\" \"pnpm --filter @amp/web dev\"",
+    "build": "pnpm build:shared && pnpm --filter @amp/server build && pnpm --filter @amp/web build",
+    "build:shared": "pnpm --filter @amp/shared build",
+    "start": "node server/dist/index.js",
+    "typecheck": "pnpm --filter @amp/shared build && pnpm --filter @amp/server typecheck && pnpm --filter @amp/web typecheck",
+    "test": "pnpm test:unit",
+    "test:unit": "node --import tsx --test tests/unit/*.test.ts",
+    "test:kvm": "pnpm build:shared && pnpm --filter @amp/server build && node --test --test-concurrency=1 tests/kvm/*.test.mjs",
+    "test:kvm:full": "KVM_TEST_BUILD_BASE=1 pnpm test:kvm",
+    "test:all": "pnpm test:unit && pnpm test:kvm"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "tsx": "^4.23.15",
+    "typescript": "^5.8.3"
+  }
+}

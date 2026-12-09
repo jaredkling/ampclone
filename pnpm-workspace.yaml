@@ -1,0 +1,13 @@
+packages:
+  - shared
+  - server
+  - web
+allowBuilds:
+  cpu-features: true
+  esbuild: true
+  ssh2: true
+# pnpm 10 compatibility (pnpm 12 uses allowBuilds above)
+onlyBuiltDependencies:
+  - cpu-features
+  - esbuild
+  - ssh2

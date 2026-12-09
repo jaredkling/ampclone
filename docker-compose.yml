@@ -1,0 +1,47 @@
+services:
+  ampclone:
+    build: .
+    container_name: ampclone
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    devices:
+      - "/dev/kvm:/dev/kvm"
+    security_opt:
+      - "seccomp:unconfined"
+    stop_grace_period: 120s
+    environment:
+      BIND_HOST: 0.0.0.0
+      APP_PORT: 3000
+      PUBLIC_PORT: ${PUBLIC_PORT:-3000}
+      PORTAL_DOMAIN: ${PORTAL_DOMAIN:-localhost}
+      PORTAL_SCHEME: ${PORTAL_SCHEME:-http}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_BASE_URL: ${OPENROUTER_BASE_URL:-https://openrouter.ai/api/v1}
+      GUEST_PROXY_ENABLED: ${GUEST_PROXY_ENABLED:-1}
+      GUEST_PROXY_PORT: ${GUEST_PROXY_PORT:-3129}
+      GUEST_PROXY_ALLOWED_PORTS: ${GUEST_PROXY_ALLOWED_PORTS:-80,443}
+      SECRETS_ENABLED: ${SECRETS_ENABLED:-1}
+      SECRETS_BACKEND: ${SECRETS_BACKEND:-}
+      SECRETS_PORT: ${SECRETS_PORT:-3130}
+      SECRETS_GUEST_PORT: ${SECRETS_GUEST_PORT:-3127}
+      SECRETS_MASTER_KEY: ${SECRETS_MASTER_KEY:-}
+      OPENBAO_ADDR: ${OPENBAO_ADDR:-}
+      OPENBAO_TOKEN: ${OPENBAO_TOKEN:-}
+      OPENBAO_TOKEN_FILE: ${OPENBAO_TOKEN_FILE:-}
+      OPENBAO_KV_MOUNT: ${OPENBAO_KV_MOUNT:-ampclone}
+      OPENBAO_GUEST_POLICY: ${OPENBAO_GUEST_POLICY:-ampclone-guest}
+      OPENBAO_GUEST_ROLE: ${OPENBAO_GUEST_ROLE:-ampclone-guest}
+      DATA_DIR: /data
+      VM_VCPU: ${VM_VCPU:-4}
+      VM_RAM_MB: ${VM_RAM_MB:-4096}
+      VM_DISK_GB: ${VM_DISK_GB:-20}
+      VM_IDLE_SUSPEND_SECONDS: ${VM_IDLE_SUSPEND_SECONDS:-600}
+    volumes:
+      - "./data:/data"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
