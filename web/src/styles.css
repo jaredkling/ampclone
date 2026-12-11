@@ -194,7 +194,7 @@ h4 {
   width: 30px;
   height: 30px;
   border-radius: 9px;
-  box-shadow: 0 4px 18px rgba(255, 122, 69, 0.18);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
 }
 
 .logo-mark.small {

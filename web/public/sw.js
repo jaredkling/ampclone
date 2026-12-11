@@ -1,6 +1,14 @@
 /* Klamp service worker: app shell for the PWA, never caches API traffic. */
-const CACHE = 'klamp-shell-v1';
-const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/icon.svg'];
+const CACHE = 'klamp-shell-v2';
+const SHELL = [
+  '/',
+  '/manifest.webmanifest',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/icon-maskable.png',
+  '/icon.svg',
+  '/logo.svg',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
