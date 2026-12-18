@@ -9,6 +9,8 @@ import {
 } from '../db.js';
 import { getGitHubClientId, setGitHubClientId } from '../github.js';
 import { checkKey, fetchModels } from '../openrouter.js';
+import { chatGPT } from '../chatgpt.js';
+import { hasChatGPTPlan } from '../chatgpt-credentials.js';
 import { isInternalSecretName } from '../secret-core.js';
 import { getSecretStore } from '../store.js';
 import { withTrace } from '../trace.js';
@@ -49,6 +51,8 @@ export async function settingsRoutes(app: FastifyInstance): Promise<void> {
     return {
       ...effective,
       hasOpenRouterKey: source !== 'none',
+      chatGPTPlanEnabled: config.chatGPTPlanEnabled,
+      hasChatGPTPlan: await hasChatGPTPlan(),
       openRouterKeySource: source,
       baseImageReady: base.ready,
       qemuAvailable: base.qemu,
@@ -101,6 +105,8 @@ export async function settingsRoutes(app: FastifyInstance): Promise<void> {
     return {
       ...effective,
       hasOpenRouterKey: source !== 'none',
+      chatGPTPlanEnabled: config.chatGPTPlanEnabled,
+      hasChatGPTPlan: await hasChatGPTPlan(),
       openRouterKeySource: source,
       baseImageReady: base.ready,
       qemuAvailable: base.qemu,
@@ -123,7 +129,19 @@ export async function settingsRoutes(app: FastifyInstance): Promise<void> {
   app.get('/api/models', async (req) => {
     const { q, refresh } = req.query as { q?: string; refresh?: string };
     try {
-      const models = await fetchModels(refresh === '1');
+      const force = refresh === '1';
+      const [openRouter, chatGPTPlan] = await Promise.allSettled([
+        fetchModels(force),
+        (await hasChatGPTPlan()) ? chatGPT.models(force) : Promise.resolve([]),
+      ]);
+      if (openRouter.status === 'rejected' &&
+          (chatGPTPlan.status === 'rejected' || chatGPTPlan.value.length === 0)) {
+        throw openRouter.reason;
+      }
+      const models = [
+        ...(chatGPTPlan.status === 'fulfilled' ? chatGPTPlan.value : []),
+        ...(openRouter.status === 'fulfilled' ? openRouter.value : []),
+      ];
       const search = q?.trim().toLowerCase();
       return search
         ? models.filter(

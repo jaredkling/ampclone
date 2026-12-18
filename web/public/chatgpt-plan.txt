@@ -1,0 +1,83 @@
+Using a ChatGPT plan with your self-hosted Klamp
+================================================
+
+This is optional model access for one private, single-user Klamp instance.
+It is not an authentication gate for Klamp. It does not make Klamp safe to expose
+to the Internet. Anyone who can open the instance can spend its configured plan
+usage. Keep it private and protect it with an authenticating proxy if appropriate
+for your deployment. Leave sandbox network isolation on. OpenRouter stays
+available as a separate option; Klamp never silently retries there.
+
+OpenAI documents eligible Plus and Pro plans for this preview. Other workspaces
+are not assumed eligible. Sign-in that doesn't grant plan access is not enough.
+A completed model turn confirms access. OpenAI's expanded guide:
+https://developers.openai.com/siwc/token-sharing-open-source/self-hosted-vms
+
+Choose a setup path
+-------------------
+Option A: Run the helper directly on the headless Klamp host over SSH.
+This skips transferring the credentials. It requires Node.js and the Klamp
+checkout on the host itself, and the host user running the helper must own the
+protected credential directory and file that Klamp will read. From the computer
+where you will open the browser, connect to the host:
+
+  ssh -o ExitOnForwardFailure=yes -L 127.0.0.1:1455:127.0.0.1:1455 you@klamp-host
+
+In that SSH session, stop Klamp before replacing a session. From the checkout,
+run as the service user with its actual data directory:
+
+  KLAMP_CHATGPT_DIR=/absolute/path/to/data/chatgpt node tools/chatgpt-plan.mjs sign-in
+
+Open the URL in your browser on the computer that started SSH. Keep the SSH
+session open until the helper confirms it saved the session. If port 1455 is
+busy, use another port on both ends of the SSH forward and pass the same
+--port=PORT to the helper. Skip to step 4 below.
+
+Option B: For Docker-only installs, use the workstation sign-in and SSH file
+transfer below. A helper running inside the stock Compose container listens on
+that container's loopback address; a standard host SSH forward cannot reach it.
+Do not publish the OAuth callback port.
+
+1. On the VM running the Klamp server (not a per-thread sandbox), create the VM's
+   own host ID. Run as the same Unix user that runs Klamp, in its checkout:
+
+     KLAMP_CHATGPT_DIR=/absolute/path/to/data/chatgpt node tools/chatgpt-plan.mjs init
+
+   Use your configured DATA_DIR above (default: the checkout's data directory).
+   For Docker Compose, use the mounted ./data/chatgpt directory on the VM.
+   Its directory and session file must be owned by the app's Unix UID inside
+   the container. For the default root container that usually means root on the
+   host; verify your actual UID mapping. Use mode 0700 on the directory.
+
+2. On a trusted computer with a browser, check out the same Klamp branch and run:
+
+     KLAMP_CHATGPT_DIR="$HOME/.config/klamp-chatgpt" node tools/chatgpt-plan.mjs sign-in
+
+   Open the URL it prints on that computer. Complete sign-in on auth.openai.com.
+   The callback goes only to 127.0.0.1 on the computer with the browser. OpenAI
+   returns there, not to the PWA or the VM. If port 1455 is in use, add
+   --port=1456. Don't send the URL, callback, or credential file in chat.
+
+3. Transfer only session.json from that private directory to the VM over SSH.
+   Never copy your laptop's host-id. Use a private staging directory if the app
+   runs as a different Unix user. Install the file, owned by the Klamp server
+   user, at DATA_DIR/chatgpt/session.json with mode 0600. Stop Klamp before
+   replacing an existing session and remove any staging/local credential copies
+   without revoking the transferred session. After transfer, only the VM should
+   own refreshes; don't reuse the same registration in a second live runtime.
+
+4. Set CHATGPT_PLAN_ENABLED=1 and restart Klamp. On Docker Compose set it in
+   .env and run docker compose up -d to recreate the service with the changed\n   configuration (a plain restart does not reload .env). In Settings, look for "Host session
+   configured", then choose a model marked "ChatGPT plan" in your thread.
+   Send a simple message like "Say hello." Account usage and limits:
+   https://chatgpt.com/settings/usage
+
+To reconnect the same registration, stop Klamp, securely move its session.json
+to your trusted computer's protected directory, and repeat the local sign-in
+without --new. Use --new only if intentionally switching accounts. To disconnect,
+stop Klamp and run the setup command with sign-out instead of init, under the same
+Unix user and directory. This removes the local credentials and attempts remote
+revocation; if unconfirmed, disconnect Klamp in ChatGPT Settings. Disable
+CHATGPT_PLAN_ENABLED and restart to hide this provider. Use only one Klamp process
+per credential file. Keep the file out of source control, guest VM mounts,
+Klamp's general secret broker, logs, and routine unencrypted backups.

@@ -51,6 +51,7 @@ export const config = {
   portalDomain: process.env.PORTAL_DOMAIN ?? 'localhost',
   portalScheme,
   tls,
+  chatGPTPlanEnabled: process.env.CHATGPT_PLAN_ENABLED === '1',
   openRouterKeyEnv: process.env.OPENROUTER_API_KEY ?? '',
   openRouterBaseUrl: (process.env.OPENROUTER_BASE_URL ?? 'https://openrouter.ai/api/v1').replace(/\/$/, ''),
   baseImageUrl:

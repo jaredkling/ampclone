@@ -246,7 +246,8 @@ export function ThreadPage() {
 
   const { thread, messages } = threadQuery.data;
   const running = Boolean(live);
-  const hasKey = settings.data?.hasOpenRouterKey ?? false;
+  const usingChatGPT = thread.model.startsWith('chatgpt:');
+  const hasKey = usingChatGPT ? !!settings.data?.hasChatGPTPlan : !!settings.data?.hasOpenRouterKey;
 
   const saveTitle = () => {
     const title = titleDraft.trim();
@@ -460,7 +461,7 @@ export function ThreadPage() {
               live={live}
               onSuggestion={(text) => {
                 if (!hasKey) {
-                  setActionError('Add an OpenRouter key in Settings before starting a run.');
+                  setActionError(usingChatGPT ? 'Connect your ChatGPT plan from Settings first.' : 'Add an OpenRouter key in Settings before starting a run.');
                   return;
                 }
                 void send(text).catch((err) =>

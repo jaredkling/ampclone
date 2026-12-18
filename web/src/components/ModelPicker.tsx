@@ -81,7 +81,7 @@ export function ModelPicker({
               ref={inputRef}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search OpenRouter models…"
+              placeholder="Search models…"
             />
           </div>
           {selected && !query ? (
@@ -97,7 +97,7 @@ export function ModelPicker({
               <span className="model-option-main">
                 <span className="model-option-name">{selected.name}</span>
                 <span className="model-option-meta">
-                  {selected.id} · {contextLabel(selected.contextLength)} · {pricePerM(selected)}
+                  {selected.id} · {selected.provider === 'chatgpt' ? 'Plan usage' : [contextLabel(selected.contextLength), pricePerM(selected)].filter(Boolean).join(' · ')}
                 </span>
               </span>
             </button>
@@ -116,7 +116,7 @@ export function ModelPicker({
                 <span className="model-option-main">
                   <span className="model-option-name">{model.name}</span>
                   <span className="model-option-meta">
-                    {model.id} · {contextLabel(model.contextLength)} · {pricePerM(model)}
+                    {model.id} · {model.provider === 'chatgpt' ? 'Plan usage' : [contextLabel(model.contextLength), pricePerM(model)].filter(Boolean).join(' · ')}
                   </span>
                 </span>
                 {model.id === value ? <Check size={14} /> : null}

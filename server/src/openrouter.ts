@@ -15,6 +15,7 @@ export async function fetchModels(force = false): Promise<ModelInfo[]> {
   if (!force && modelCache && now() - modelCache.at < 30 * 60_000) return modelCache.models;
   const res = await fetch(`${API}/models`, {
     headers: { 'HTTP-Referer': 'https://github.com/klamp', 'X-Title': 'Klamp' },
+    signal: AbortSignal.timeout(15_000),
   });
   if (!res.ok) throw new Error(`OpenRouter models request failed: HTTP ${res.status}`);
   const body = (await res.json()) as {

@@ -78,7 +78,7 @@ export function SettingsPage() {
       <header className="page-head">
         <div>
           <h1>Settings</h1>
-          <p>OpenRouter, sandbox defaults, and host status.</p>
+          <p>Model providers, sandbox defaults, and host status.</p>
         </div>
         {saved ? (
           <span className="saved-badge">
@@ -96,7 +96,7 @@ export function SettingsPage() {
           </span>
           <div>
             <h2>OpenRouter</h2>
-            <p>All model calls go through OpenRouter. Pricing and context come from its catalog.</p>
+            <p>OpenRouter pricing and context come from its catalog.</p>
           </div>
           <span
             className={cn(
@@ -192,6 +192,29 @@ export function SettingsPage() {
             <span className="muted">
               {models.data ? `${models.data.length} models available` : 'Loading…'}
             </span>
+          </div>
+        </div>
+      </section>
+
+      <section className="settings-card">
+        <div className="settings-card-head">
+          <span className="settings-icon"><KeyRound size={16} /></span>
+          <div>
+            <h2>ChatGPT plan</h2>
+            <p>Use an eligible ChatGPT plan for models. This does not sign you into Klamp itself.</p>
+          </div>
+          <span className={cn('key-state', s?.hasChatGPTPlan ? 'ok' : 'missing')}>
+            {s?.hasChatGPTPlan ? 'Host session configured' : s?.chatGPTPlanEnabled ? 'Setup required' : 'Off'}
+          </span>
+        </div>
+        <div className="settings-row">
+          <div className="settings-label">
+            <strong>Sign in on your computer</strong>
+            <span>Run Klamp’s local sign-in on a trusted computer. Keep the credential file off the PWA and out of chat.</span>
+          </div>
+          <div className="settings-control">
+            <a className="link" href="/chatgpt-plan.txt" target="_blank" rel="noreferrer">Host setup <ExternalLink size={11} /></a>
+            <a className="link" href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer">Manage usage <ExternalLink size={11} /></a>
           </div>
         </div>
       </section>

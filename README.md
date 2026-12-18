@@ -28,8 +28,7 @@ through [OpenRouter](https://openrouter.ai).
   proxied. Accessing a portal wakes a suspended VM.
 - **Cost estimates and usage.** Live OpenRouter pricing is used for per-turn estimates;
   actual cost/token usage is recorded per message, run, thread, model, and day.
-- **OpenRouter-only models.** Choose any tool-capable OpenRouter model in the composer or
-  Settings. Keys are stored locally (or supplied via `OPENROUTER_API_KEY`).
+- **Model providers.** Choose an OpenRouter model, or opt in to [ChatGPT plan access](docs/chatgpt-plan.md) on a private, self-hosted instance. OpenRouter keys are stored locally or supplied via `OPENROUTER_API_KEY`.
 - **Secret manager.** Store GitHub tokens, API keys, and passwords in the web UI. Values are
   encrypted at rest and fetched by every VM at runtime over a host-only broker; nothing is
   baked into the sandbox image. VMs get an `klamp-secret` CLI and an automatic git credential
@@ -132,6 +131,7 @@ Copy `.env.example` to `.env`. The important knobs:
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
+| `CHATGPT_PLAN_ENABLED` | `0` | Opt-in [ChatGPT plan access](docs/chatgpt-plan.md) |
 | `OPENROUTER_API_KEY` | — | Env key (takes precedence over the key saved in Settings) |
 | `OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1` | OpenRouter-compatible endpoint |
 | `APP_PORT` | `3000` | Listen port |

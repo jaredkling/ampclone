@@ -1,13 +1,12 @@
 import fs from 'node:fs/promises';
 import type { FastifyInstance } from 'fastify';
 import type { CreateThreadInput, SendMessageInput, Thread } from '@klamp/shared';
-import { getActiveRun, isThreadActive, startRun, stopRun, stopRunAndWait } from '../agent.js';
+import { getActiveRun, isThreadActive, runProvider, startRun, stopRun, stopRunAndWait } from '../agent.js';
 import { paths } from '../config.js';
 import {
   addMessage,
   createThread,
   deleteThread,
-  getOpenRouterKey,
   getThread,
   getThreadBySlug,
   getEffectiveSettings,
@@ -137,21 +136,22 @@ export async function threadRoutes(app: FastifyInstance): Promise<void> {
     if (isThreadActive(id)) throw httpError(409, 'The agent is already running in this thread');
     const thread = getThread(id);
     if (!thread) throw httpError(404, 'Thread not found');
-    const { key } = getOpenRouterKey();
-    if (!key) {
-      throw httpError(
-        400,
-        'No OpenRouter API key configured. Add one in Settings or set OPENROUTER_API_KEY.',
-      );
+    const model = typeof body.model === 'string' ? body.model.trim() || thread.model : thread.model;
+    let provider: Awaited<ReturnType<typeof runProvider>>;
+    try {
+      provider = await runProvider(model);
+    } catch (err) {
+      throw httpError(400, errorMessage(err));
     }
 
+    if (isThreadActive(id)) throw httpError(409, 'The agent is already running in this thread');
     const message = addMessage(id, { role: 'user', content });
     broadcast({ type: 'message.created', threadId: id, message });
     if (thread.title === 'New thread' || /^new thread$/i.test(thread.title)) {
       const firstLine = content.split('\n')[0] ?? content;
       updateThread(id, { title: firstLine.slice(0, 70) });
     }
-    const runId = await startRun(id, body.model);
+    const runId = await startRun(id, model, provider);
     broadcast({ type: 'thread.updated', threadId: id });
     return { runId, message };
   });

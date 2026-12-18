@@ -14,7 +14,7 @@ export function UsagePage() {
       <header className="page-head">
         <div>
           <h1>Usage</h1>
-          <p>OpenRouter costs, token usage, and sandbox resource footprint.</p>
+          <p>OpenRouter costs, token usage, and sandbox resources. ChatGPT plan limits are tracked in ChatGPT.</p>
         </div>
       </header>
 
