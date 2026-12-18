@@ -1,12 +1,12 @@
 /* Klamp service worker: app shell for the PWA, never caches API traffic. */
-const CACHE = 'klamp-shell-v2';
+const CACHE = 'klamp-shell-v3';
 const SHELL = [
   '/',
   '/manifest.webmanifest',
-  '/icon-192.png',
-  '/icon-512.png',
-  '/icon-maskable.png',
-  '/icon.svg',
+  '/icon-192.png?v=3',
+  '/icon-512.png?v=3',
+  '/icon-maskable.png?v=3',
+  '/icon.svg?v=3',
   '/logo.svg',
 ];
 
@@ -53,7 +53,7 @@ self.addEventListener('fetch', (event) => {
       (cached) =>
         cached ||
         fetch(request).then((response) => {
-          if (response.ok && (url.pathname.startsWith('/assets/') || SHELL.includes(url.pathname))) {
+          if (response.ok && (url.pathname.startsWith('/assets/') || SHELL.includes(url.pathname + url.search))) {
             const copy = response.clone();
             caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
           }
