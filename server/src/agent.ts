@@ -12,6 +12,8 @@ import {
   updateThread,
 } from './db.js';
 import { broadcast } from './events.js';
+import { chatGPT, isChatGPTModel } from './chatgpt.js';
+import { hasChatGPTPlan } from './chatgpt-credentials.js';
 import { chatStream, estimateCost, findModel, type ChatUsage, type ChatResult } from './openrouter.js';
 import { redactSecrets } from './secrets.js';
 import { TOOLS, executeTool } from './tools.js';
@@ -130,19 +132,27 @@ function historyForModel(threadId: string, contextLength: number): ChatPayload[]
   return messages.slice(start);
 }
 
-export async function startRun(threadId: string, modelOverride?: string): Promise<string> {
+export async function runProvider(model: string) {
+  if (isChatGPTModel(model)) {
+    if (!(await hasChatGPTPlan())) throw new Error('ChatGPT plan is not connected. See Settings.');
+    return { kind: 'chatgpt' } as const;
+  }
+  const { key } = getOpenRouterKey();
+  if (!key) throw new Error('No OpenRouter API key configured. Add one in Settings or set OPENROUTER_API_KEY.');
+  return { kind: 'openrouter', key } as const;
+}
+
+export async function startRun(threadId: string, modelOverride?: string,
+  preflight?: Awaited<ReturnType<typeof runProvider>>,
+): Promise<string> {
   if (activeRuns.has(threadId)) {
     throw new Error('A run is already active for this thread');
   }
   const thread = getThread(threadId);
   if (!thread) throw new Error('Thread not found');
-  const { key, source } = getOpenRouterKey();
-  if (!key) {
-    throw new Error(
-      'No OpenRouter API key configured. Add one in Settings or set OPENROUTER_API_KEY.',
-    );
-  }
   const model = modelOverride?.trim() || thread.model;
+  const provider = preflight ?? await runProvider(model);
+  if (activeRuns.has(threadId)) throw new Error('A run is already active for this thread');
   if (modelOverride && modelOverride !== thread.model) {
     updateThread(threadId, { model });
   }
@@ -171,7 +181,7 @@ export async function startRun(threadId: string, modelOverride?: string): Promis
   broadcast({ type: 'run.started', threadId, run: { ...snapshot, steps: [] } });
   broadcast({ type: 'thread.updated', threadId });
 
-  void runLoop(threadId, run.id, model, key, source, state).catch((err) => {
+  void runLoop(threadId, run.id, model, provider, state).catch((err) => {
     console.error(`[run ${run.id}] unexpected error`, err);
   });
   return run.id;
@@ -212,11 +222,11 @@ async function runLoop(
   threadId: string,
   runId: string,
   model: string,
-  apiKey: string,
-  keySource: string,
+  provider: Awaited<ReturnType<typeof runProvider>>,
   state: ActiveRunState,
 ): Promise<void> {
-  const modelInfo = await findModel(model);
+  const modelInfo = provider.kind === 'openrouter' ? await findModel(model) : undefined;
+  const continuation = new Map<string, Record<string, unknown>[]>();
   const contextLength = modelInfo?.contextLength && modelInfo.contextLength > 0 ? modelInfo.contextLength : 128_000;
 
   try {
@@ -239,21 +249,23 @@ async function runLoop(
         ...history,
       ];
 
-      const result: ChatResult = await chatStream({
-        apiKey,
+      const streamOptions = {
         model,
         messages,
         tools: TOOLS,
         signal: state.controller.signal,
-        onDelta: (text) => {
+        onDelta: (text: string) => {
           state.snapshot.content += text;
           broadcast({ type: 'run.delta', threadId, runId, content: text });
         },
-        onReasoning: (text) => {
+        onReasoning: (text: string) => {
           state.snapshot.reasoning += text;
           broadcast({ type: 'run.reasoning', threadId, runId, content: text });
         },
-      });
+      };
+      const result: ChatResult = provider.kind === 'chatgpt'
+        ? await chatGPT.stream({ ...streamOptions, continuation })
+        : await chatStream({ ...streamOptions, apiKey: provider.key });
 
       recordUsage(threadId, runId, model, modelInfo, result.usage, state);
 
@@ -365,10 +377,7 @@ async function runLoop(
       threadId,
       {
         role: 'system',
-        content:
-          keySource === 'none'
-            ? message
-            : `Run failed: ${message}`,
+        content: `Run failed: ${message}`,
       },
       { runId, meta: { model: 'system' } },
     );

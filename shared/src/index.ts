@@ -42,7 +42,7 @@ export interface ToolCall {
   function: { name: string; arguments: string };
 }
 
-/** A message in the shape we persist and send to OpenRouter. */
+/** A message in the shape Klamp persists for its agent. */
 export interface ChatPayload {
   role: MessageRole;
   content: string | null;
@@ -220,6 +220,7 @@ export interface DirListing {
 }
 
 export interface ModelInfo {
+  provider?: 'chatgpt';
   id: string;
   name: string;
   contextLength: number;
@@ -236,6 +237,8 @@ export interface Settings {
   portalDomain: string;
   appPort: number;
   hasOpenRouterKey: boolean;
+  chatGPTPlanEnabled: boolean;
+  hasChatGPTPlan: boolean;
   openRouterKeySource: 'env' | 'settings' | 'none';
   baseImageReady: boolean;
   qemuAvailable: boolean;

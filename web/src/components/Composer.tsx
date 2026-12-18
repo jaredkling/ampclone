@@ -29,9 +29,10 @@ export function Composer({
   const [error, setError] = useState<string | null>(null);
   const ref = useRef<HTMLTextAreaElement>(null);
 
+  const usingChatGPT = thread.model.startsWith('chatgpt:');
   const model = models.find((m) => m.id === thread.model);
   const estimate = useMemo(() => {
-    if (!model) return null;
+    if (!model || model.provider === 'chatgpt') return null;
     const historyChars = messages.reduce(
       (sum, message) => sum + (message.payload.content?.length ?? 0) + 60,
       0,
@@ -73,7 +74,8 @@ export function Composer({
         <div className="composer-notice">
           <KeyRound size={14} />
           <span>
-            Add an OpenRouter key in <Link to="/settings">Settings</Link> to start chatting.
+            {usingChatGPT ? <>Connect your ChatGPT plan from <Link to="/settings">Settings</Link>.</>
+              : <>Add an OpenRouter key in <Link to="/settings">Settings</Link> to start chatting.</>}
           </span>
         </div>
       ) : null}
@@ -114,6 +116,7 @@ export function Composer({
               models={models}
               onChange={onModelChange}
             />
+            {usingChatGPT ? <a className="cost-estimate" href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer">Manage ChatGPT usage</a> : null}
             {estimate ? (
               <span
                 className="cost-estimate"
