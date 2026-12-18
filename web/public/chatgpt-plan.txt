@@ -13,6 +13,31 @@ are not assumed eligible. Sign-in that doesn't grant plan access is not enough.
 A completed model turn confirms access. OpenAI's expanded guide:
 https://developers.openai.com/siwc/token-sharing-open-source/self-hosted-vms
 
+Choose a setup path
+-------------------
+Option A: Run the helper directly on the headless Klamp host over SSH.
+This skips transferring the credentials. It requires Node.js and the Klamp
+checkout on the host itself, and the host user running the helper must own the
+protected credential directory and file that Klamp will read. From the computer
+where you will open the browser, connect to the host:
+
+  ssh -o ExitOnForwardFailure=yes -L 127.0.0.1:1455:127.0.0.1:1455 you@klamp-host
+
+In that SSH session, stop Klamp before replacing a session. From the checkout,
+run as the service user with its actual data directory:
+
+  KLAMP_CHATGPT_DIR=/absolute/path/to/data/chatgpt node tools/chatgpt-plan.mjs sign-in
+
+Open the URL in your browser on the computer that started SSH. Keep the SSH
+session open until the helper confirms it saved the session. If port 1455 is
+busy, use another port on both ends of the SSH forward and pass the same
+--port=PORT to the helper. Skip to step 4 below.
+
+Option B: For Docker-only installs, use the workstation sign-in and SSH file
+transfer below. A helper running inside the stock Compose container listens on
+that container's loopback address; a standard host SSH forward cannot reach it.
+Do not publish the OAuth callback port.
+
 1. On the VM running the Klamp server (not a per-thread sandbox), create the VM's
    own host ID. Run as the same Unix user that runs Klamp, in its checkout:
 
@@ -42,7 +67,7 @@ https://developers.openai.com/siwc/token-sharing-open-source/self-hosted-vms
    own refreshes; don't reuse the same registration in a second live runtime.
 
 4. Set CHATGPT_PLAN_ENABLED=1 and restart Klamp. On Docker Compose set it in
-   .env and recreate the container. In Settings, look for "Host session
+   .env and run docker compose up -d to recreate the service with the changed\n   configuration (a plain restart does not reload .env). In Settings, look for "Host session
    configured", then choose a model marked "ChatGPT plan" in your thread.
    Send a simple message like "Say hello." Account usage and limits:
    https://chatgpt.com/settings/usage
