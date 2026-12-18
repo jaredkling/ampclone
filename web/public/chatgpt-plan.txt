@@ -66,6 +66,11 @@ Do not publish the OAuth callback port.
    without revoking the transferred session. After transfer, only the VM should
    own refreshes; don't reuse the same registration in a second live runtime.
 
+Before stopping or restarting a systemd-managed Klamp, let active turns finish,
+close portal and terminal tabs, and use Klamp’s Suspend action on running
+threads you want to preserve. Wait until they show suspended. The default
+systemd stop behavior can signal Klamp and its QEMU processes together.
+
 4. Set CHATGPT_PLAN_ENABLED=1 and restart Klamp. On Docker Compose set it in
    .env and run docker compose up -d to recreate the service with the changed\n   configuration (a plain restart does not reload .env). In Settings, look for "Host session
    configured", then choose a model marked "ChatGPT plan" in your thread.
