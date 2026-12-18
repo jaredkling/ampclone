@@ -1,13 +1,12 @@
 // Generates the PWA icons by rasterising web/public/icon.svg.
 // Usage: node tools/gen-icons.mjs
 //
-// The brand mark (a navy "K" tile with a blue/orange/teal trend line per
-// diamond) lives in web/public/icon.svg as plain <rect>/<path> elements, so
-// this script treats that file as the single source of truth and rasterises
-// it with a tiny scanline filler: no native image libraries, no SVG
-// renderer dependency, no duplicated geometry.
+// The vector tile and mark in web/public/icon.svg are the single source of
+// truth. The first rect supplies the full-bleed PNG background; only the
+// foreground is scaled for the maskable safe circle.
 //
-// Outputs (full-bleed square PNGs):
+// Outputs (SVG app logo and full-bleed square PNGs):
+//   web/public/logo.svg
 //   web/public/icon-192.png
 //   web/public/icon-512.png
 //   web/public/icon-maskable.png   (mark inside the 80% maskable safe zone)
@@ -17,7 +16,6 @@ import zlib from 'node:zlib';
 
 const outDir = path.resolve(import.meta.dirname, '../web/public');
 const svgPath = path.join(outDir, 'icon.svg');
-const BG = [11, 12, 14];
 
 // --- parse the SVG into flat draw ops -------------------------------------
 function parseSvg(text) {
@@ -131,27 +129,23 @@ function flatten(d, steps = 10) {
 // --- rasterise -------------------------------------------------------------
 const SS = 4; // supersampling factor
 
-/** Paint ops back-to-front into an RGBA buffer at `size` px. */
-function rasterise(ops, viewBox, size, inset) {
+/** Paint the mark over a solid, full-bleed tile. */
+function rasterise(ops, viewBox, size, markScale, background) {
   const [, , VW, VH] = viewBox;
   const W = size * SS;
   const H = size * SS;
   const px = new Uint8Array(W * H * 3);
-  // background fill
+  const { r: red, g: green, b: blue } = hex(background);
   for (let i = 0; i < W * H; i++) {
-    px[i * 3] = BG[0];
-    px[i * 3 + 1] = BG[1];
-    px[i * 3 + 2] = BG[2];
+    px[i * 3] = red;
+    px[i * 3 + 1] = green;
+    px[i * 3 + 2] = blue;
   }
-  const t = (1 - inset) / 2;
-  const sx = (VW / size) * (inset ? 1 / inset : 1);
-  const sy = (VH / size) * (inset ? 1 / inset : 1);
+  const mapX = (x) => (0.5 + (x / VW - 0.5) * markScale) * W;
+  const mapY = (y) => (0.5 + (y / VH - 0.5) * markScale) * H;
 
   for (const op of ops) {
     const { r, g, b } = hex(op.fill);
-    // scale/offset in viewBox units, then to supersampled pixels
-    const mapX = (x) => (inset ? (x - VW * t) / (VW * inset) : x / VW) * W;
-    const mapY = (y) => (inset ? (y - VH * t) / (VH * inset) : y / VH) * H;
     const polys = op.polys.map((poly) => poly.map(([x, y]) => [mapX(x), mapY(y)]));
 
     let minY = Infinity;
@@ -265,14 +259,34 @@ function png(width, height, rgba) {
 }
 
 // --- main -----------------------------------------------------------------
-const svg = parseSvg(fs.readFileSync(svgPath, 'utf8'));
+const svgText = fs.readFileSync(svgPath, 'utf8');
+const { viewBox, ops: [tile, ...mark] } = parseSvg(svgText);
+const [x, y, width, height] = viewBox;
+if (x !== 0 || y !== 0 || width <= 0 || width !== height || !tile || mark.length === 0) {
+  throw new Error('Expected a square, zero-origin icon with a background and mark');
+}
+
+const maskScale = 0.94;
+const safeRadius = width * 0.4;
+for (const { polys } of mark) {
+  for (const poly of polys) {
+    for (const [x, y] of poly) {
+      if (Math.hypot(x - width / 2, y - height / 2) * maskScale >= safeRadius - width / 512) {
+        throw new Error('Maskable icon mark exceeds the 40% safe radius');
+      }
+    }
+  }
+}
+
+fs.writeFileSync(path.join(outDir, 'logo.svg'), svgText);
+
 const jobs = [
   ['icon-192.png', 192, 1],
   ['icon-512.png', 512, 1],
-  ['icon-maskable.png', 512, 0.62],
+  ['icon-maskable.png', 512, maskScale],
 ];
-for (const [name, size, inset] of jobs) {
-  const rgba = rasterise(svg.ops, svg.viewBox, size, inset);
+for (const [name, size, scale] of jobs) {
+  const rgba = rasterise(mark, viewBox, size, scale, tile.fill);
   fs.writeFileSync(path.join(outDir, name), png(size, size, rgba));
 }
-console.log('Generated PWA icons in', outDir);
+console.log('Generated Klamp logo and PWA icons in', outDir);
